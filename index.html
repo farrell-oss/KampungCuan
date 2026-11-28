@@ -264,6 +264,22 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
 }
 
 /* v9 */
+.sday.lock{opacity:.45;filter:grayscale(.6)}.sday.now{outline:3px solid #f6a821;transform:scale(1.06)}
+.quest{background:linear-gradient(#fff8ea,#fff1cc);border:2px solid #f6a821;border-radius:14px;padding:10px;margin:8px 0}.quest.done{border-color:#1f5f4a;background:#e9f7ee}
+.btnlink{display:inline-block;padding:8px 12px;border-radius:12px;background:#1f5f4a;color:#fff;text-decoration:none;font-weight:800;font-size:13px}.btnlink.ok{background:#e9f7ee;color:#1f5f4a;border:2px solid #1f5f4a}
+.pvbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff6d6;border:2px solid #ffcf3f;border-radius:12px;padding:8px 10px;margin:6px 0;box-shadow:0 4px 12px #0002}
+.pvbar.ask{background:#e9f7ee;border-color:#2e8b57}.pvbar .g{flex:1;min-width:160px}.pvbar .row{gap:6px}.pvbar .pve{font-size:30px}
+button.pvon{background:#ffcf3f;color:#2a2118;box-shadow:0 0 0 2px #2a2118 inset}
+.debt{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff8ea;border:1px solid #e7d6b5;border-radius:10px;padding:6px 8px;margin:4px 0}.debt button{padding:6px 10px;font-size:13px}
+
+.panel>h2{position:sticky;top:-14px;z-index:5;background:var(--paper,#fff8ea);margin:-12px -14px 8px;padding:10px 14px 8px;border-bottom:2px solid #e7d6b566;box-shadow:0 6px 8px -8px #0003}
+.panel>h2 [data-close]{min-width:44px;min-height:44px;font-size:18px}
+
+.menushop{background:#fff8ea;border:2px solid #f6a821;border-radius:14px;padding:8px;margin:8px 0}
+.tagon,.tagoff{font-style:normal;font-size:10px;border-radius:99px;padding:0 6px;font-weight:800}.tagon{background:#1f5f4a;color:#fff}.tagoff{background:#e7d6b5;color:#7d6b58}
+.shelfbox{background:#fff8ea;border:2px solid #e7d6b5;border-radius:14px;padding:8px}
+.shelfrow{display:flex;gap:6px;align-items:center;margin:4px 0}.shelfrow span{font-weight:800;width:26px}.shelfrow select{flex:1;padding:6px;border-radius:10px;border:2px solid #e7d6b5;font:700 14px Nunito,sans-serif;background:#fff}
+
 /* v11b: rating di bawah profil, tombol toko di kanan */
 .pstat{font:800 11px Nunito,system-ui,sans-serif;color:#7d6b58;white-space:nowrap;margin-top:3px;letter-spacing:.1px}.pstat b{color:#2a2118;margin-right:3px}
 .shopbar{left:auto!important;right:8px;flex-direction:column;align-items:flex-end;flex-wrap:nowrap!important;gap:6px;max-width:none}
@@ -379,6 +395,7 @@ details.perks summary{font-weight:800;cursor:pointer}
   <div id="upkeepBox" style="margin-top:8px"></div>
   <div id="onlineBox" style="margin-top:8px"></div>
   <div id="promoBox" style="margin-top:8px"></div>
+  <div id="shelfBox" class="shelfbox" style="margin-top:8px"></div>
   <div id="staffBox" style="margin-top:8px"></div>
   <button class="sec" id="bDecor2" style="margin-top:8px">🎨 Hias tampilan toko</button>
 </div>
