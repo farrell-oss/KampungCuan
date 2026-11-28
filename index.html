@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1f5f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kampung Cuan">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Kampung Cuan</title>
+<style>
+/* VOICE: hangat, ramai, pasar kampung Jawa Barat
+   IDEA: papan kota kecil yang hidup, toko-toko jadi pion
+   PICTURE: peta isometrik layar penuh, HUD tipis di atas, panel geser di bawah
+   COLOUR: hijau sawah tua, genteng terakota, kuning pisang untuk aksen
+   TYPE: Baloo 2 untuk judul, Nunito untuk teks */
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap');
+:root{--green:#1f5f4a;--green2:#2e7d5f;--clay:#c8643b;--banana:#ffcf3f;--paper:#fff8ea;--ink:#2a2118;--mut:#7d6b58;--line:#ecdcc0;--red:#c8423a;--ok:#2e8b57}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fc77a;font:15px/1.4 Nunito,system-ui,sans-serif;color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:linear-gradient(#1f5f4aee,#1f5f4acc);color:#fff;z-index:5}
+.hud .logo{font:800 18px 'Baloo 2',sans-serif;margin-right:4px}
+.chip{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+.chip.gold{background:var(--banana);color:var(--ink)}
+.xp{display:inline-block;width:60px;height:6px;background:rgba(255,255,255,.25);border-radius:4px;vertical-align:middle;overflow:hidden}
+.xp i{display:block;height:100%;background:var(--banana)}
+.news{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 92px);z-index:4;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;max-width:560px;box-shadow:0 3px 0 #0001}
+@media(min-width:700px){.news{top:calc(env(safe-area-inset-top) + 56px)}}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);z-index:6;flex-wrap:wrap}
+.dock button{background:var(--paper);color:var(--ink);border:2px solid var(--line);box-shadow:0 3px 0 #0002;min-height:44px}
+button{font:800 14px Nunito,sans-serif;border:0;border-radius:12px;padding:10px 14px;background:var(--clay);color:#fff;cursor:pointer}
+button.sec{background:#f1e4cc;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--banana);outline-offset:2px}
+.panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 66px);width:min(560px,calc(100% - 16px));max-height:62vh;overflow:auto;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:12px 14px;z-index:7;display:none;box-shadow:0 8px 24px #0003}
+.panel.on{display:block}
+.panel h2{font:800 20px 'Baloo 2',sans-serif;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.panel h2 button{padding:4px 10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prod{display:grid;grid-template-columns:34px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.prod .e{font-size:24px}
+.mut{color:var(--mut);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat{display:flex;justify-content:space-between;padding:3px 0}
+.bar{height:12px;background:#eadcc4;border-radius:8px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button{padding:6px 10px;font-size:12px}
+ol{margin:0;padding-left:22px}
+ol li{padding:3px 0}
+.biz{display:flex;align-items:center;gap:10px;padding:8px;border:2px solid var(--line);border-radius:12px;margin:6px 0}
+.biz .e{font-size:28px}.biz .g{flex:1}
+.biz.cur{border-color:var(--clay);background:#fff0de}
+.biz.lock{opacity:.5}
+input[type=range]{width:100%}
+input[type=text]{font:16px Nunito,sans-serif;width:100%;padding:10px;border:2px solid var(--line);border-radius:10px;margin:4px 0 10px}
+.modal{position:fixed;inset:0;background:#2a211888;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--paper);border-radius:18px;padding:18px;width:min(420px,100%);border:3px solid var(--line)}
+.box .big{font-size:52px;text-align:center;line-height:1.1}
+.box h3{font:800 20px 'Baloo 2',sans-serif;text-align:center;margin:6px 0}
+.box p{text-align:center;margin:6px 0}
+.opts{display:grid;gap:8px;margin-top:12px}
+.card{background:linear-gradient(160deg,#1f5f4a,#2e7d5f);color:#fff;border-radius:16px;padding:16px;text-align:center}
+.card .big{font:800 30px 'Baloo 2',sans-serif;color:var(--banana)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 140px);background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;z-index:30;display:none;font-weight:700;font-size:14px}
+.coach{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 96px);width:min(460px,calc(100% - 20px));background:#2a2118;color:#fff;border-radius:14px;padding:12px 14px;z-index:9;display:none;box-shadow:0 6px 20px #0005;font-size:15px}
+.coach.on{display:block}.coach .cstep{font:800 12px Nunito;color:var(--banana);margin-bottom:2px}
+.coach button.sec{background:#ffffff22;color:#fff}
+.pulse{animation:pulse 1s infinite;position:relative;z-index:9}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #ffcf3fcc}50%{box-shadow:0 0 0 8px #ffcf3f00}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;outline:3px solid var(--banana)}}
+@media(min-width:700px){.coach{top:calc(env(safe-area-inset-top) + 60px)}}
+.shopbar{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 100px);z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+@media(min-width:700px){.shopbar{top:calc(env(safe-area-inset-top) + 60px)}}
+.exitbtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 100px);z-index:6;background:#2a2118}
+@media(min-width:700px){.exitbtn{top:calc(env(safe-area-inset-top) + 60px)}}
+.clockbig{font:800 15px 'Baloo 2',sans-serif}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <span class="logo">🏪 Kampung Cuan</span>
+  <span class="chip" id="hName">Tamu</span>
+  <span class="chip">Lv <b id="hLv">1</b> <span class="xp"><i id="hXp"></i></span></span>
+  <span class="chip gold num" id="hMoney">Rp 0</span>
+  <span class="chip num">⭐ <b id="hRating">3.0</b> ❤️ <b id="hFans">0</b> 🔥 <b id="hViral">0</b></span>
+  <span class="chip clockbig" id="hClock">Hari 1 · 06.00</span>
+  <span class="chip" id="hWeather">☀️</span>
+  <span class="chip" id="hMode">lokal</span>
+</div>
+<div class="news" id="news"></div>
+<button id="bServe" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:8;font-size:17px;padding:14px 22px;background:#e0662b;box-shadow:0 4px 0 #9a3d14">🛎️ Layani pembeli</button>
+<div class="shopbar" id="shopBar" style="display:none"><button id="bOpen2">🔔 Buka toko</button><button class="sec" id="bManage">⚙️ Kelola</button></div>
+<button id="bExit" class="exitbtn" style="display:none">🚪 Ke kota</button>
+<button id="bLike" class="exitbtn" style="display:none;top:auto;bottom:calc(env(safe-area-inset-bottom) + 130px)">👍 Suka toko ini</button>
+<div class="dock">
+  <button id="bShop">🏪 Tokoku</button>
+  <button id="bGrosir">🚚 Grosir</button>
+  <button id="bBoard">🏆 Peringkat</button>
+  <button id="bSeason">🎯 Season</button>
+  <button id="bBiz">📈 Usahaku</button>
+  <button id="bInstall" style="display:none">📲 Pasang</button>
+</div>
+
+<div class="panel" id="pShop">
+  <h2><span id="shopTitle">Tokoku</span><button class="sec" data-close>✕</button></h2>
+  <div class="row" style="justify-content:space-between">
+    <span class="mut" id="shopState"></span>
+    <button id="bOpen">🔔 Buka toko</button>
+  </div>
+  <div id="prods"></div>
+  <label class="mut">Harga jual: <b id="pLbl">100%</b> dari harga pasar <span id="pHint"></span></label>
+  <input type="range" id="price" min="70" max="160" step="5" value="100">
+  <div class="mut" id="todayStat"></div>
+</div>
+
+<div class="panel" id="pGrosir">
+  <h2>🚚 Grosir Kampung<button class="sec" data-close>✕</button></h2>
+  <div id="grosirList"></div>
+</div>
+
+<div class="panel" id="pBoard">
+  <h2>🏆 Peringkat Jawa Barat<button class="sec" data-close>✕</button></h2>
+  <div class="tabs" id="tabs"><button data-t="money">Top Juragan</button><button class="sec" data-t="lvl">Level</button><button class="sec" data-t="fav">Favorit Pelanggan</button></div>
+  <ol id="board"></ol>
+</div>
+
+<div class="panel" id="pSeason">
+  <h2>🎯 <span id="sName"></span><button class="sec" data-close>✕</button></h2>
+  <div class="stat"><span>Juragan Lv 10+</span><b class="num" id="sLv"></b></div><div class="bar"><i id="sLvBar"></i></div>
+  <div class="stat"><span>Kekayaan satu server</span><b class="num" id="sMoney"></b></div><div class="bar"><i id="sMoneyBar"></i></div>
+  <div class="stat"><span>Pemain terdaftar</span><b class="num" id="sPlayers"></b></div>
+  <p class="mut">Dua target tercapai → semua pemain di server dapat gelar “Angkatan Musim 1” dan dekorasi toko eksklusif.</p>
+</div>
+
+<div class="panel" id="pBiz">
+  <h2>📈 Usahaku & level<button class="sec" data-close>✕</button></h2>
+  <div class="mut" id="lvInfo"></div>
+  <div id="bizList"></div>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="coach" id="coach"><div class="cstep" id="cStep"></div><div id="cText"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sec" id="cSkip">Lewati tutorial</button><button id="cNext" style="display:none">Lanjut</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
