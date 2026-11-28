@@ -156,8 +156,8 @@ returns void language sql security definer set search_path = public as $$
   where exists(select 1 from players where id = auth.uid()) on conflict do nothing;
 $$;
 
-revoke all on function public.create_shop(text,int,text,text), public.submit_day, public.like_shop, public.log_choice from anon;
-grant execute on function public.create_shop(text,int,text,text), public.submit_day, public.like_shop, public.log_choice to authenticated;
+revoke all on function public.create_shop(text,int,text,text), public.submit_day(bigint,bigint,int,int,numeric,int,numeric), public.like_shop, public.log_choice from anon;
+grant execute on function public.create_shop(text,int,text,text), public.submit_day(bigint,bigint,int,int,numeric,int,numeric), public.like_shop, public.log_choice to authenticated;
 
 -- Izin baca untuk pengunjung & pemain (project Supabase baru tidak memberi izin ini otomatis)
 grant usage on schema public to anon, authenticated;
