@@ -264,6 +264,18 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
 }
 
 /* v9 */
+/* v11b: rating di bawah profil, tombol toko di kanan */
+.pstat{font:800 11px Nunito,system-ui,sans-serif;color:#7d6b58;white-space:nowrap;margin-top:3px;letter-spacing:.1px}.pstat b{color:#2a2118;margin-right:3px}
+.shopbar{left:auto!important;right:8px;flex-direction:column;align-items:flex-end;flex-wrap:nowrap!important;gap:6px;max-width:none}
+.shopbar button{min-width:112px;text-align:left;box-shadow:0 3px 0 #0002}
+.shopbar{top:calc(env(safe-area-inset-top) + 196px)!important}
+@media(min-width:700px){.shopbar{top:calc(env(safe-area-inset-top) + 140px)!important}}
+@media(max-width:600px){.profile{position:relative;overflow:visible}.pinfo{min-width:0}
+  .pstat{position:absolute;left:0;top:calc(100% + 6px);background:#fff8eaf2;border:2px solid #e7d6b5;border-radius:999px;padding:2px 9px;font-size:11.5px;box-shadow:0 2px 0 #0001;z-index:6}
+  .news{top:calc(env(safe-area-inset-top) + 124px)!important}
+  .pinfo .xp{max-width:100%}
+  .shopbar{top:calc(env(safe-area-inset-top) + 118px)!important}.shopbar button{min-width:104px;padding:8px 10px;font-size:13px}}
+
 /* v11: HP — panel tidak menutupi seluruh layar, cegah zoom otomatis iOS */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 @media (max-width:600px){
@@ -271,8 +283,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-beh
   .panel{max-height:60vh;bottom:calc(env(safe-area-inset-bottom) + 74px);border-radius:18px;left:6px;right:6px;width:auto;padding-bottom:14px;box-shadow:0 -6px 24px #0003}
   .panel.fullpage{bottom:0;left:0;right:0;max-height:none;border-radius:0}
   .box{max-height:86vh}
-  .shopbar{flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 110px)}
-  .shopbar button{flex:0 0 auto}
+
 }
 .tip{background:#fff1cc;border:2px dashed #f6a821;border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:13px;text-align:left;color:var(--ink)}
 canvas.portrait{display:block;margin:0 auto;width:96px;height:96px;position:static;touch-action:auto;cursor:default}
@@ -324,12 +335,11 @@ details.perks summary{font-weight:800;cursor:pointer}
 <div class="hud">
   <div class="note profile">
     <canvas id="hAvatar" width="56" height="56" title="Profil & karakter" role="button" aria-label="Buka profil"></canvas>
-    <div class="pinfo"><div class="pname" id="hName">Tamu</div><div class="ptitle"><span id="hTitle">Rintisan</span> · Lv <b id="hLv">1</b></div><div class="xp"><i id="hXp"></i></div></div>
+    <div class="pinfo"><div class="pname" id="hName">Tamu</div><div class="ptitle"><span id="hTitle">Rintisan</span> · Lv <b id="hLv">1</b></div><div class="xp"><i id="hXp"></i></div><div class="pstat">⭐ <b id="hRating">3.0</b> ❤️ <b id="hFans">0</b> 🔥 <b id="hViral">0</b></div></div>
   </div>
   <div class="note stats">
     <div class="money num" id="hMoney">Rp 0</div>
     <button class="dia" id="hDiamond" aria-label="Diamond dan top up">💎 <b id="hDia">0</b> <span>+</span></button>
-    <div class="mini">⭐ <b id="hRating">3.0</b> · ❤️ <b id="hFans">0</b> · 🔥 <b id="hViral">0</b></div>
   </div>
   <div class="note clock"><div class="clockbig" id="hClock">Hari 1 · 00.00</div><div class="mini"><span id="hWeather">☀️</span> · <span id="hMode">lokal</span></div></div>
 </div>
