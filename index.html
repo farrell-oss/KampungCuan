@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1E5B3F">
 <meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -264,6 +264,20 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
 }
 
 /* v9 */
+/* v11: HP — panel tidak menutupi seluruh layar, cegah zoom otomatis iOS */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+@media (max-width:600px){
+  input,select,textarea{font-size:16px!important}
+  .panel{max-height:60vh;bottom:calc(env(safe-area-inset-bottom) + 74px);border-radius:18px;left:6px;right:6px;width:auto;padding-bottom:14px;box-shadow:0 -6px 24px #0003}
+  .panel.fullpage{bottom:0;left:0;right:0;max-height:none;border-radius:0}
+  .box{max-height:86vh}
+  .shopbar{flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 110px)}
+  .shopbar button{flex:0 0 auto}
+}
+.tip{background:#fff1cc;border:2px dashed #f6a821;border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:13px;text-align:left;color:var(--ink)}
+canvas.portrait{display:block;margin:0 auto;width:96px;height:96px;position:static;touch-action:auto;cursor:default}
+.recap{display:flex;flex-direction:column;gap:5px;margin:10px 0;text-align:left;font-size:14px}.recap div{background:#fff8ea;border:1px solid #e7d6b5;border-radius:10px;padding:6px 10px}
+
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0 12px}
 .mcard{display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff8ea;border:2px solid #e7d6b5;border-radius:14px;padding:6px;text-align:center}
 .mcard canvas{width:100%;max-width:150px;border-radius:10px}.mcard b{font-size:13px}.mcard .mut{font-size:11px;line-height:1.25}

@@ -108,6 +108,65 @@ const SPECIALS = [
     {l:"Hmm, pesan apa ya?", f:s=>({money:s.p, sell:1, fans:-1, msg:"Nenek sedikit kecewa"})}]},
 ];
 
+SPECIALS.push(
+  {k:"bule", e:"🧳", t:"Turis bule nyasar", q:"“Hello! Do you sell something… enak?” Dia menunjuk-nunjuk etalase.", o:[
+    {l:"“Yes! This one, very enak!”", f:s=>({money:s.p*3, sell:2, viral:8, xp:25, msg:"Turisnya senang, kasih tip & foto bareng 📸"})},
+    {l:"Pakai bahasa isyarat", f:s=>({money:s.p, sell:1, xp:10, msg:"Berhasil! Walau agak lama 😅"})},
+    {l:"Panggil anak SMA sebelah", f:s=>({money:s.p*2, sell:2, fans:2, cost:5000, msg:"Penerjemah dadakan dikasih jajan Rp 5.000"})}]},
+  {k:"arisan", e:"🧕", t:"Ibu-ibu arisan", q:"“Pesan 10 buat arisan, tapi diskon dong, kan banyak…”", o:[
+    {l:"Harga normal", f:s=>s.stock>=10?(Math.random()<0.6?{money:s.p*10, sell:10, xp:30, msg:"Ibu-ibu setuju, borongan laku 💸"}:{rating:-0.05, msg:"Ibu-ibu pindah ke warung sebelah"}):{rating:-0.1, msg:"Stok kurang 10, gagal borongan"}},
+    {l:"Diskon 10%", f:s=>s.stock>=10?{money:s.p*9, sell:10, fans:4, xp:30, msg:"Deal! Mereka jadi langganan ❤️"}:{rating:-0.1, msg:"Stok kurang 10, gagal borongan"}},
+    {l:"Diskon 25% + gratis 1", f:s=>s.stock>=11?{money:Math.round(s.p*7.5), sell:11, fans:7, viral:6, xp:30, msg:"Ibu-ibu heboh, diviralkan di grup WA 📱"}:{rating:-0.1, msg:"Stok kurang, gagal borongan"}}]},
+  {k:"colokan", e:"🔌", t:"Mas-mas cari colokan", q:"“Numpang ngecas HP ya, bentar aja. Baterai 1%…”", o:[
+    {l:"Boleh, sambil jajan?", f:s=>({money:s.p, sell:1, fans:1, msg:"Ngecas sambil jajan, win-win ⚡"})},
+    {l:"Silakan, gratis", f:s=>({fans:3, rating:0.05, msg:"Dia promosiin warungmu ke temannya 👍"})},
+    {l:"Maaf, colokan rusak", f:s=>({msg:"Mas-mas pergi cari colokan lain"})}]},
+  {k:"sumbangan", e:"🇮🇩", t:"Panitia 17-an", q:"“Permisi, sumbangan lomba 17-an, seikhlasnya…”", o:[
+    {l:"Sumbang Rp 20.000", f:s=>({cost:20000, fans:6, rating:0.08, msg:"Nama tokomu disebut di panggung lomba 🎤"})},
+    {l:"Sumbang produk", f:s=>({sell:3, fans:4, msg:"Hadiah lomba dari tokomu, warga ingat terus"})},
+    {l:"Lain kali ya", f:s=>({fans:-1, msg:"Panitia lanjut ke rumah sebelah"})}]},
+  {k:"kembalian", e:"💵", t:"Bayar pakai uang besar", q:"“Uangnya seratus ribuan, ada kembalian?” Laci kasirmu hampir kosong.", o:[
+    {l:"Lari tukar ke warung sebelah", f:s=>({money:s.p, sell:1, fans:1, msg:"Ngos-ngosan, tapi pembeli puas"})},
+    {l:"Bulatkan jadi beli 3", f:s=>({money:s.p*3, sell:3, msg:"Pembeli setuju beli 3 biar pas 😄"})},
+    {l:"Suruh bayar QRIS", f:s=>Math.random()<0.7?{money:s.p, sell:1, msg:"QRIS lancar ✔"}:{msg:"Sinyal hilang, pembeli batal 📵"}}]},
+  {k:"kado", e:"🎁", t:"Minta dibungkus kado", q:"“Buat hadiah ulang tahun pacar, bungkusin cantik ya!”", o:[
+    {l:"Bungkus cantik +Rp 5.000", f:s=>({money:s.p+5000, sell:1, xp:10, msg:"Bungkus kado jadi pemasukan tambahan 🎀"})},
+    {l:"Bungkus gratis", f:s=>({money:s.p, sell:1, fans:3, msg:"So sweet, dia janji balik lagi 💌"})},
+    {l:"Pakai plastik biasa", f:s=>({money:s.p, sell:1, fans:-1, msg:"Agak kecewa, tapi tetap beli"})}]},
+  {k:"saudara", e:"🤝", t:"Ngaku saudara jauh", q:"“Saya sepupunya ipar Pak RT, gratis dong sekali-sekali…”", o:[
+    {l:"Ya sudah, gratis 1", f:s=>({sell:1, fans:1, msg:"Besoknya dia bawa 3 ‘saudara’ lagi 😅"})},
+    {l:"Harga saudara: diskon 10%", f:s=>({money:Math.round(s.p*0.9), sell:1, msg:"Adil dan tetap ramah 👍"})},
+    {l:"Tetap bayar penuh", f:s=>({money:s.p, sell:1, msg:"Saudara jauh cemberut tapi bayar"})}]},
+  {k:"titip", e:"🧺", t:"Penjual keripik titip dagangan", q:"“Boleh titip keripik di etalase? Bagi hasil 20% buat Akang.”", o:[
+    {l:"Boleh, bagi hasil", f:s=>({money:15000, fans:2, xp:10, msg:"Keripik laku, kamu dapat komisi Rp 15.000"})},
+    {l:"Beli putus aja", f:s=>({cost:30000, money:45000, msg:"Dijual lagi, untung Rp 15.000 💸"})},
+    {l:"Etalase penuh", f:s=>({msg:"Penjual keripik pamit"})}]},
+  {k:"hujan", e:"☔", t:"Numpang berteduh", q:"Hujan deras. Tiga orang berteduh di depan tokomu.", o:[
+    {l:"Tawarkan yang hangat-hangat", f:s=>({money:s.p*3, sell:3, fans:2, msg:"Laris manis saat hujan ☕"})},
+    {l:"Persilakan duduk", f:s=>({fans:4, rating:0.05, msg:"Mereka berterima kasih & janji mampir"})}]},
+  {k:"anakhilang", e:"🧒", t:"Anak kecil menangis", q:"“Mamaaa…” Seorang anak terpisah dari ibunya di depan tokomu.", o:[
+    {l:"Tenangkan & umumkan ke warga", f:s=>({fans:8, rating:0.1, xp:20, msg:"Ibunya ketemu, satu kampung memuji tokomu 💚"})},
+    {l:"Kasih jajan biar diam", f:s=>({sell:1, fans:3, msg:"Anaknya tenang, ibunya datang & borong"})}]},
+  {k:"survei", e:"📋", t:"Mahasiswa KKN survei", q:"“Boleh wawancara sebentar soal usaha warung, Kak?”", o:[
+    {l:"Boleh, cerita pengalaman", f:s=>({xp:35, fans:2, msg:"Kamu jadi narasumber skripsi 🎓"})},
+    {l:"Sambil promosi menu", f:s=>({money:s.p*2, sell:2, xp:15, msg:"Mahasiswa KKN jadi pelanggan"})},
+    {l:"Lagi sibuk", f:s=>({msg:"Mahasiswa lanjut ke toko lain"})}]},
+  {k:"retribusi", e:"🧾", t:"Petugas kebersihan", q:"“Iuran sampah bulan ini Rp 10.000 ya, Pak/Bu.”", o:[
+    {l:"Bayar + kasih minum", f:s=>({cost:10000, sell:1, fans:2, rating:0.05, msg:"Depan tokomu selalu bersih ✨"})},
+    {l:"Bayar saja", f:s=>({cost:10000, msg:"Iuran lunas"})},
+    {l:"Nanti dulu", f:s=>({rating:-0.08, msg:"Sampah depan toko menumpuk… ⭐↓"})}]});
+const TIPS = {special:"💡 <b>Pembeli spesial!</b> Pilih jawabanmu. Tiap pilihan memengaruhi uang, rating, penggemar, atau viral. Tidak ada jawaban yang selalu benar.",
+  rewel:"💡 <b>Pesanan khusus!</b> Baca permintaannya, lalu pilih pesanan yang sama persis sebelum waktunya habis. Benar = tip besar.",
+  thief:"🚨 <b>Ada maling!</b> Ketuk tombol <b>TANGKAP MALING</b> (atau ketuk malingnya) beberapa kali dengan cepat sebelum dia kabur lewat pintu. Kasir level 5 bisa membantu."};
+function drawPortrait(c, look){ if(!c) return; const g=c.getContext("2d"); g.fillStyle="#fff1d6"; g.beginPath(); g.arc(60,60,58,0,7); g.fill();
+  const kz=cam.z; cam.z=1; try{ withCtx(g,()=>person(60,look.kid?150:162,3.4,look,0,false)); } finally { cam.z=kz; } }
+function specialLook(c){ const l=newLook(); const m={bule:{skin:"#ffdbac",hair:"#d4a017",hs:"pendek",cap:null,glasses:true,bag:"#8d6e63"}, arisan:{hijab:"#e84393",skirt:true}, colokan:{hs:"jabrik",bag:"#37474f"}, sumbangan:{peci:true,shirt:"#c62828"},
+  kembalian:{shirt:"#455a64",tie:"#263238"}, kado:{hs:"panjang",shirt:"#f06292"}, saudara:{peci:true,stripe:"#fff"}, titip:{hijab:"#8d6e63",bag:"#ffb300"}, hujan:{cap:"#1565c0"}, anakhilang:{kid:true,shirt:"#ffeb3b"},
+  survei:{shirt:"#1565c0",glasses:true,bag:"#263238"}, retribusi:{shirt:"#ff6f00",cap:"#ff6f00"}, tawar:{hijab:"#a29bfe",skirt:true}, ojol:{helm:"#2e7d32",shirt:"#2e7d32"}, utang:{kid:true,shirt:"#fff",pants:"#c62828",tie:"#c62828"},
+  vlogger:{hs:"kuncir",glasses:true}, komplain:{hs:"botak",shirt:"#795548"}, setia:{old:true,hijab:"#9e9e9e",skirt:true}}[c.k]||{}; const o=Object.assign(l,{hijab:null},m); if(o.hijab){ o.cap=null; o.peci=false; o.helm=null; } return o; }
+const tipSeen = k => { try{ return localStorage.getItem("kc_tip_"+k)==="1"; }catch(e){ return true; } };
+const markTip = k => { try{ localStorage.setItem("kc_tip_"+k,"1"); }catch(e){} };
+
 // ================= UTIL =================
 const $ = id => document.getElementById(id);
 const rp = n => "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -118,7 +177,50 @@ const xpNeed = l => Math.round(100*Math.pow(l,1.5));
 const title = l => TITLES[Math.min(TITLES.length-1, Math.floor(l/10))] + (l>=70 ? " ⭐"+Math.floor((l-60)/10) : "");
 const todayStr = () => new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"});
 const seedOf = s => [...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0, 7);
-let NEWS_TODAY = NEWS[seedOf(todayStr()) % NEWS.length];
+const NEWS_WX = [
+  {t:"🌧️ Hujan seharian.", rain:true, m:{"1":1.35,"-1":0.6,"0":0.9}}, {t:"☀️ Panas terik sejak pagi.", m:{"1":0.85,"-1":1.55,"0":1}},
+  {t:"🌦️ Gerimis sore hari.", rain:true, m:{"1":1.15,"-1":0.8,"0":0.95}}, {t:"⛅ Cuaca cerah berawan, enak buat jalan-jalan.", m:{"1":1.05,"-1":1.1,"0":1.1}},
+  {t:"🌬️ Angin kencang & dingin.", m:{"1":1.3,"-1":0.75,"0":1}}, {t:"⛈️ Badai petir malam nanti.", rain:true, m:{"1":1.2,"-1":0.7,"0":0.85}},
+  {t:"🌤️ Pagi sejuk, siang hangat.", m:{"1":1.1,"-1":1.1,"0":1.05}}];
+const NEWS_SITU = [
+  {t:"💸 Tanggal muda, warga baru gajian. Pembeli naik!", m:1.3}, {t:"📉 Tanggal tua, pembeli hemat & sensitif harga.", m:0.88, sens:1.3},
+  {t:"🌶️ Harga bahan di pasar induk naik 30%.", cost:1.3}, {t:"🥬 Panen raya, harga bahan turun 15%!", cost:0.85},
+  {t:"🛵 Ojol ramai mangkal, borongan lebih sering datang.", m:1.1, bulk:true}, {t:"🎉 Ada pasar malam di alun-alun, kota ramai!", m:1.3},
+  {t:"🏫 Sekolah libur, anak-anak jajan di mana-mana.", m:1.15}, {t:"🕌 Ada pengajian akbar, warga berkumpul.", m:1.2},
+  {t:"⚽ Final tarkam antar-RT nanti sore.", m:1.15}, {t:"🧾 Ada razia pedagang kaki lima di jalan besar. Warung lebih ramai!", m:1.2},
+  {t:"🚧 Jalan utama diperbaiki, sebagian warga lewat jalan lain.", m:0.9}, {t:"📦 Promo ongkir gratis di marketplace, warga lebih banyak di rumah.", m:0.92},
+  {t:"🎤 Lomba karaoke RW, pendukung butuh camilan!", m:1.2}, {t:"🧹 Kerja bakti pagi, siangnya warga lapar.", m:1.15}];
+const NEWS_GOSIP = ["Katanya Bu RT lagi diet, tapi kemarin terlihat beli gorengan 10.", "Kucing oren pasar mulai berani nyolong ikan asin.",
+  "Pak Kades janji lampu jalan diganti bulan depan.", "Mang Ujang punya motor baru, katanya hasil jualan cilok.", "Ada yang lihat UFO di atas sawah? Ternyata layangan LED.",
+  "Arisan ibu-ibu pindah ke rumah Teh Euis minggu ini.", "Anak Pak Oman lulus jadi PNS, syukuran sebentar lagi!", "Konten kreator kampung lagi cari warung buat direview.",
+  "Pos ronda dicat ulang warna hijau stabilo.", "Ayam jago Pak Haji berkokok jam 2 pagi lagi.", "Katanya ada pembeli rahasia dari kota yang suka kasih tip.",
+  "WiFi gratis balai desa akhirnya kencang.", "Bocah-bocah main layangan, awas kabel listrik!", "Nenek Iyah ulang tahun ke-80, sehat selalu Nek!"];
+function makeNews(){ const sd=seedOf(todayStr()+"|"+me.day+"|"+(me.province||CURRENT_PROV)), w=NEWS_WX[sd%NEWS_WX.length], st=NEWS_SITU[(sd>>>3)%NEWS_SITU.length], g=NEWS_GOSIP[(sd>>>7)%NEWS_GOSIP.length];
+  const m={}; for(const k of ["1","-1","0"]) m[k]=(w.m[k]||1)*(st.m||1);
+  return {t:`${w.t} ${st.t}`, gosip:g, rain:!!w.rain, m, cost:st.cost, sens:st.sens, bulk:st.bulk}; }
+// ---------- event pelanggan harian (jendela waktu tertentu tiap hari game) ----------
+const DAY_EVENTS = [
+  {e:"🚌", t:"Rombongan study tour mampir", from:600, to:720, mult:2.2, type:"pelajar", burst:4},
+  {e:"⚽", t:"Nobar bola di pos ronda", from:1140, to:1290, mult:1.8, type:"bapak", burst:3},
+  {e:"🧕", t:"Arisan ibu-ibu selesai", from:900, to:1020, mult:1.9, type:"anak", burst:3},
+  {e:"🏃", t:"Senam pagi di alun-alun", from:360, to:480, mult:1.8, type:"pekerja", burst:3},
+  {e:"🕌", t:"Jamaah pulang pengajian", from:1170, to:1260, mult:1.9, type:"bapak", burst:4},
+  {e:"🛵", t:"Jam sibuk ojol makan siang", from:690, to:810, mult:1.7, type:"ojol", burst:3},
+  {e:"🌙", t:"Ronda malam, bapak-bapak cari kopi", from:1320, to:1430, mult:2.0, type:"bapak", burst:2},
+  {e:"🗺️", t:"Rombongan wisatawan lewat", from:780, to:900, mult:1.7, type:"turis", burst:3},
+  {e:"📸", t:"Komunitas konten kreator kumpul", from:960, to:1080, mult:1.6, type:"konten", burst:2},
+  {e:"🎒", t:"Bubaran sekolah", from:780, to:870, mult:2.1, type:"pelajar", burst:4},
+  {e:"💼", t:"Karyawan pabrik pulang shift", from:1020, to:1110, mult:1.9, type:"pekerja", burst:4}];
+let DAY_EVENT = null;
+function rollDayEvent(){ const sd=seedOf(todayStr()+"|ev|"+me.day+"|"+(me.province||CURRENT_PROV)); DAY_EVENT = Object.assign({}, DAY_EVENTS[sd%DAY_EVENTS.length], {started:false}); }
+const fmtHM = m => String(Math.floor(m/60)).padStart(2,"0")+"."+String(Math.floor(m%60)).padStart(2,"0");
+const inEvent = () => DAY_EVENT && gameMin>=DAY_EVENT.from && gameMin<DAY_EVENT.to;
+function dayEventMult(){ return inEvent() ? DAY_EVENT.mult : 1; }
+function dayEventType(){ return inEvent() ? DAY_EVENT.type : null; }
+function tickDayEvent(){ if(!DAY_EVENT || DAY_EVENT.started || !inEvent()) return; DAY_EVENT.started=true;
+  notify(`${DAY_EVENT.e} ${DAY_EVENT.t}! Pembeli ramai sampai ${fmtHM(DAY_EVENT.to)}.`, "level"); sfx("bell");
+  if(scene==="shop" && !visiting && totalStock()>0) for(let i=0;i<DAY_EVENT.burst;i++) setTimeout(()=>{ if(walkers.length<16) spawnCustomer(); }, 600*i); }
+let NEWS_TODAY = {t:"", gosip:"", m:{"1":1,"-1":1,"0":1}};   // diisi setelah data pemain dimuat
 const SPECIAL_TODAY = SPECIALS[seedOf(todayStr()+"s") % SPECIALS.length];
 const CFG = window.JN_CONFIG || {};
 const PROVINCES = [
@@ -164,6 +266,7 @@ function toGrid(sx,sy){const wx=(sx-innerWidth/2)/cam.z+cam.x, wy=(sy-innerHeigh
 const blank = () => ({name:"", plot:-1, biz:"kelontong", owned:["kelontong"], lvl:1, xp:0, money:START_MONEY, rating:3, fans:0, viral:0,
   stock:{}, priceP:100, day:1, likeDay:"", liked:[], uid:"local", diamonds:0, items:["pot"], shop:null, code:"", province:""});
 let me = Object.assign(blank(), load());
+NEWS_TODAY = makeNews(); rollDayEvent();
 let others = [], likesCount = {}, sb = null, online = false;
 let gameMin = (me.clock!=null && me.clock<1440) ? me.clock : 0, shopOpen = false, paused = false, today = newToday();
 let scene = "town", visiting = null;          // visiting = pemain lain yang tokonya sedang dikunjungi
@@ -172,7 +275,7 @@ let avatar = townPos, target = null, arriveAction = null;
 let walkers = [], queue = [];
 function newToday(){return {income:0, cost:0, sold:0, lost:0, xp:0, served:0, specialDone:0}}
 function load(){try{return JSON.parse(localStorage.getItem("jn_me")||"{}")}catch(e){return {}}}
-function saveLocal(){ me.clock=gameMin; me.wasOpen=shopOpen; me.lastSeen=Date.now(); try{localStorage.setItem("jn_me", JSON.stringify(me))}catch(e){} }
+function saveLocal(){ me.clock=gameMin; try{localStorage.setItem("jn_me", JSON.stringify(Object.assign({}, me, {wasOpen:shopOpen, lastSeen:Date.now()})))}catch(e){} }  // lastSeen di memori tetap = kunjungan sebelumnya (untuk rekap offline)
 const curBiz = () => BIZ.find(b=>b.id===me.biz) || BIZ[0];
 const plotXY = id => ({x:id%N, y:Math.floor(id/N)});
 function centerOn(x,y){ const s=iso(x,y); cam.x=s.x; cam.y=s.y; }
@@ -206,7 +309,7 @@ async function afterLogin(){
   $("hMode").textContent = "🟢 @"+uname;
   const {data} = await sb.from("players").select("*").eq("id", me.uid).maybeSingle();
   if(data){ Object.assign(me, fromRow(data)); const pg=data.progress||{}; if(pg.prog) me.prog=pg.prog; if(pg.ledger) me.ledger=pg.ledger; if(pg.lastLedger) me.lastLedger=pg.lastLedger; if(pg.debts) me.debts=pg.debts; if(pg.stock) me.stock=pg.stock; for(const k of ["cap","promos","regulars","cosmetics","streak","cond","hypeUntil","kampungBuff","autoMin","autoOff"]) if(pg[k]!=null) me[k]=pg[k]; if(pg.priceP) me.priceP=pg.priceP; if(pg.staff) me.staff=pg.staff; if(pg.interior) me.interior=pg.interior; if(pg.clock!=null){ me.clock=pg.clock; gameMin=pg.clock; } if(pg.lastSeen){ me.lastSeen=pg.lastSeen; me.wasOpen=pg.wasOpen; } updateStreak(); bootReport(); setTimeout(()=>showOffline(offlineSim()),1200); } else { me.plot=-1; me.name=""; me.diamonds=0; me.items=[]; }
-  registerDevice(); if(data) setTimeout(claimWeekPrize, 2500);
+  registerDevice(); if(data) setTimeout(claimWeekPrize, 2500); NEWS_TODAY = makeNews(); rollDayEvent(); showNews();
   const away = data?.last_seen ? (Date.now()-new Date(data.last_seen).getTime())/864e5 : 0; sb.rpc("heartbeat").then(()=>{},()=>{});
   const prov = data?.province || session.user.user_metadata?.province || CURRENT_PROV;
   if(prov!==CURRENT_PROV) setProv(prov);
@@ -357,8 +460,8 @@ function sell(w){ // pembeli w dilayani di kasir
     me.debts=[...(me.debts||[]), {name:w.name, amt, day:me.day}]; L("debtOut",amt); toast(`🙏 ${w.name} ngutang ${rpS(amt)}. Dicatat di buku utang.`); return "📒"; }
   if(ty.k==="palsu"){ const loss=price(p); me.money=Math.max(0,me.money-loss); today.cost+=loss; L("loss",loss); toast(`😱 Uang palsu! Rugi ${rpS(loss)}`); return "💸"; }
   if(ty.k==="tumpah"){ const s=Math.min(2,stockOf(p.id)); setStock(p.id,stockOf(p.id)-s); L("loss",s*p.buy); toast(`💥 Anak kecil menjatuhkan ${s} ${p.n}`); }
-  const chance = clamp(1.35 - 0.55*ratio*sens + (ty.loyal||0), 0.05, 0.98);
-  if(Math.random() < chance){ const s = Math.min(w.qty, stockOf(p.id)); if(s<=0) return "😞"; setStock(p.id, stockOf(p.id)-s);
+  { // pembeli yang sudah antre selalu membayar (keputusan harga dibuat di rak)
+    const s = Math.min(w.qty, stockOf(p.id)); if(s<=0) return "😞"; setStock(p.id, stockOf(p.id)-s);
     let pr = price(p)*s; if(ty.tip){ const t=Math.round(pr*ty.tip/100)*100; pr+=t; }
     w.paid=pr; today.items=today.items||{}; today.items[p.id]=(today.items[p.id]||0)+s;
     today.income+=pr; me.money+=pr; today.sold+=s; today.served++; L("income",pr); L("sold",s); L("served",1);
@@ -366,8 +469,8 @@ function sell(w){ // pembeli w dilayani di kasir
     if(ty.viral) me.viral=clamp(me.viral+ty.viral,0,100);
     gainXp(2 + Math.max(0,(price(p)-p.buy))/p.base*2*s); if(ratio<=1.15 && Math.random()<0.05) me.rating=clamp(me.rating+0.02,1,5);
     return ty.tip?"🤑":ty.viral?"📸":"💰"; }
-  today.lost++; L("lost",1); if(ratio>1.35) me.rating=clamp(me.rating-0.015,1,5); return "💸";
 }
+function buyChance(w){ return clamp(1.35 - 0.55*(me.priceP/100)*(NEWS_TODAY.sens||1) + (w.type.loyal||0), 0.05, 0.98); }
 function settleDebts(){ // dipanggil tiap tutup buku
   const keep=[]; let paid=0, lost=0;
   for(const d of (me.debts||[])){ if(Math.random()<0.45){ paid+=d.amt; } else if(me.day-d.day>=3){ lost+=d.amt; } else keep.push(d); }
@@ -378,10 +481,12 @@ async function special(){
   const c = Math.random()<0.5 ? SPECIAL_TODAY : SPECIALS[Math.floor(Math.random()*SPECIALS.length)];
   const pl = prodsNow(), p = pl.reduce((a,x)=>stockOf(x.id)>stockOf(a.id)?x:a, pl[0]);
   paused = true;
-  const k = await ask(`<div class="big">${c.e}</div><h3>${esc(c.t)}</h3><p>${esc(c.q)}</p><p class="mut">${p.e} ${esc(p.n)} · stok ${stockOf(p.id)} · ${rp(price(p))}</p>`+(c===SPECIAL_TODAY?`<p class="mut">⭐ Pembeli spesial hari ini, datang ke semua toko</p>`:""), c.o.map((o,i)=>({l:o.l, sec:i>0})));
+  const firstTip = !tipSeen("special"); markTip("special");
+  const k = await ask(`${firstTip?`<div class="tip">${TIPS.special}</div>`:""}<canvas class="portrait" id="spPic" width="120" height="120"></canvas><div class="big" style="margin-top:-6px">${c.e}</div><h3>${esc(c.t)}</h3><p>${esc(c.q)}</p><p class="mut">${p.e} ${esc(p.n)} · stok ${stockOf(p.id)} · ${rp(price(p))}</p>`+(c===SPECIAL_TODAY?`<p class="mut">⭐ Pembeli spesial hari ini, datang ke semua toko</p>`:""), c.o.map((o,i)=>({l:o.l, sec:i>0})), el=>drawPortrait(el.querySelector("#spPic"), specialLook(c)));
   const fx = c.o[k].f({p:price(p), stock:stockOf(p.id)}) || {};
   if(fx.sell){ const s=Math.min(fx.sell, stockOf(p.id)); setStock(p.id, stockOf(p.id)-s); today.sold+=s; }
   if(fx.money){ me.money+=fx.money; today.income+=fx.money; L("income",fx.money); }
+  if(fx.cost){ me.money=Math.max(0,me.money-fx.cost); today.cost+=fx.cost; L("invest",fx.cost); }
   me.rating=clamp(me.rating+(fx.rating||0),1,5); me.fans=Math.max(0,me.fans+(fx.fans||0)); me.viral=clamp(me.viral+(fx.viral||0),0,100);
   if(fx.xp) gainXp(fx.xp); if(fx.msg) toast(fx.msg);
   today.specialDone++; dAdd("special",1); if(c===SPECIAL_TODAY) logChoice(c.k, k);
@@ -424,7 +529,7 @@ async function closeDay(auto){
   sfx("bell");
   const i = await ask(receiptHTML(R), [{l:wasOpen?"Lanjut buka hari ke-"+(dayNo+1):"Lanjut"},{l:"📤 Bagikan struk", sec:true}]);
   if(i===1) shareReceipt(R);
-  today = newToday(); if(auto) gameMin = 0; NEWS_TODAY = NEWS[seedOf(todayStr()) % NEWS.length]; paused = false; closing = false;
+  today = newToday(); if(auto) gameMin = 0; NEWS_TODAY = makeNews(); rollDayEvent(); showNews(); paused = false; closing = false;
   rollIncident();
   if(wasOpen && auto && totalStock()>0) shopOpen = true; renderPanels();
 }
@@ -471,12 +576,20 @@ function rollIncident(){
   if(ev.cost){ const c=ev.cost(); me.money-=c; today.cost+=c; L("loss",c); notify(`${ev.t} ${rpS(c)}`, "bad"); } else { ev.f(); notify(ev.t, "bad"); }
 }
 // ---- pembeli rewel: pesanan khusus dengan waktu ----
-const REQ = [["pedas level 3","tidak pedas","pedas sedang"],["dibungkus","makan di sini","dibungkus pisah"],["tanpa sayur","sayur banyak","sayur sedikit"],["es sedikit","tanpa es","es banyak"]];
+const REQ_BIZ = {
+  kelontong:[["plastik dobel","tanpa plastik","plastik kecil"],["struk dipisah","struk digabung","tanpa struk"],["yang kedaluwarsa paling lama","yang paling murah","yang paling baru datang"],["dimasukkan kardus","ditaruh di tas sendiri","diikat tali rafia"],["kembalian receh","kembalian uang kertas","kembalian permen"],["merek biasa","merek yang lagi promo","merek paling mahal"]],
+  makan:[["pedas level 3","tidak pedas","pedas sedang"],["dibungkus","makan di sini","dibungkus pisah"],["tanpa sayur","sayur banyak","sayur sedikit"],["kuah dipisah","kuah banyak","tanpa kuah"],["nasi setengah","nasi dobel","tanpa nasi"],["sambal dipisah","sambal banyak","tanpa sambal"],["tanpa bawang","bawang goreng banyak","bawang dipisah"]],
+  kakilima:[["es sedikit","tanpa es","es banyak"],["saus dipisah","saus banyak","tanpa saus"],["digoreng garing","setengah matang","digoreng lembek"],["gula sedikit","tanpa gula","gula banyak"],["keju ekstra","tanpa keju","keju dipisah"],["dipotong kecil","utuh","dipotong dua"],["pakai sedotan kertas","tanpa sedotan","sedotan plastik"]]};
+const REQ = [["pedas level 3","tidak pedas","pedas sedang"],["dibungkus","makan di sini","dibungkus pisah"]];
 async function rewelOrder(w){
-  const p=w.want, q=w.qty, r=pick(REQ), good=r[0], opts=[...r].sort(()=>Math.random()-0.5);
+  const pool=REQ_BIZ[me.biz]||REQ, a=pick(pool), b2=Math.random()<0.35?pick(pool.filter(x=>x!==a)):null;   // kadang 2 permintaan sekaligus
+  const good = b2 ? `${a[0]}, ${b2[0]}` : a[0];
+  const wrong = b2 ? [`${a[1]}, ${b2[0]}`, `${a[0]}, ${b2[1]}`, `${a[2]}, ${b2[2]}`] : [a[1], a[2]];
+  const p=w.want, q=w.qty, opts=[good, ...wrong].sort(()=>Math.random()-0.5);
+  const firstTip=!tipSeen("rewel"); markTip("rewel"); const limit = firstTip?12000:(b2?8000:6000);
   paused=true; sfx("bell");
-  const html=`<div class="big">🧐</div><h3>${esc(w.name)} pesan khusus!</h3><p class="order">"${q}× ${p.e} ${esc(p.n)}, <b>${esc(good)}</b> ya. Cepetan!"</p><div class="tbar"><i></i></div><p class="mut">Pilih pesanan yang benar dalam 6 detik. Benar = tip besar, salah = rating turun.</p>`;
-  const k = await Promise.race([ ask(html, opts.map(o=>({l:`${q}× ${p.e} ${o}`}))), new Promise(res=>setTimeout(()=>res(-1),6000)) ]);
+  const html=`<div class="big">🧐</div><h3>${esc(w.name)} pesan khusus!</h3><p class="order">"${q}× ${p.e} ${esc(p.n)}, <b>${esc(good)}</b> ya. Cepetan!"</p><div class="tbar"><i style="animation-duration:${limit/1000}s"></i></div><p class="mut">Pilih pesanan yang benar dalam ${limit/1000} detik. Benar = tip besar, salah = rating turun.</p>`;
+  const k = await Promise.race([ ask((firstTip?`<div class="tip">${TIPS.rewel}</div>`:"")+html, opts.map(o=>({l:`${q}× ${p.e} ${o}`}))), new Promise(res=>setTimeout(()=>res(-1),limit)) ]);
   $("modal").className="modal"; paused=false;
   const qi=queue.indexOf(w); if(qi>=0) queue.splice(qi,1);
   if(k>=0 && opts[k]===good && stockOf(p.id)>0){ const res=sell(w); if(res==="💰"||res==="🤑"||res==="📸"){ const tip=Math.round((w.paid||price(p))*0.6/100)*100; me.money+=tip; today.income+=tip; L("income",tip); w.paid=(w.paid||0)+tip;
@@ -491,7 +604,8 @@ function staffMaxLv(){ return staff().reduce((m,x)=>Math.max(m,x.lv||1),0); }
 function stealStart(w){
   const p=w.want, n=Math.min(w.qty, stockOf(p.id)); if(n<=0){ leave(w,"🤷"); return; }
   silentStock=true; setStock(p.id, stockOf(p.id)-n); silentStock=false; w.stolen=n; w.state="flee"; w.bubble="💨"; w.bt=9; w.tx=DOOR.x; w.ty=DOOR.y; w.fast=true;
-  if(scene==="shop" && !visiting){ thief=w; thiefT=5; thiefTaps=0; thiefNeed = staffMaxLv()>=5 ? 3 : 5; renderCatch(); sfx("alarm"); buzz([60,40,60]); toast(`🥷 MALING! ${w.name} ambil ${n} ${p.e}. Ketuk-ketuk tombolnya!`); }
+  if(scene==="shop" && !visiting){ thief=w; thiefT=5; thiefTaps=0; thiefNeed = staffMaxLv()>=5 ? 3 : 5; renderCatch(); sfx("alarm"); buzz([60,40,60]);
+    if(!tipSeen("thief")){ markTip("thief"); thiefT=9; ask(`<div class="big">🥷</div><div class="tip">${TIPS.thief}</div><p class="mut">Waktu berhenti selama pesan ini terbuka. Tutorial ini hanya muncul sekali.</p>`,[{l:"Siap, tangkap! 👊"}]); } toast(`🥷 MALING! ${w.name} ambil ${n} ${p.e}. Ketuk-ketuk tombolnya!`); }
   else if(staff().length && Math.random() < (staffMaxLv()>=5?0.8:0.5)){ silentStock=true; setStock(p.id, stockOf(p.id)+n); silentStock=false; w.stolen=0; notify(`👮 ${staff()[0].name} menangkap maling di tokomu! Barang aman.`, "claim"); }
   else { L("loss", n*p.buy); notify(`🥷 Maling kabur bawa ${n} ${p.e} dari tokomu!`, "bad"); }
 }
@@ -511,7 +625,18 @@ async function saveProgress(){ if(sb&&session) try{ await sb.rpc("save_progress"
 // ================= PEMBELI (NPC 2D di dalam toko) =================
 const SKIN=["#f1c27d","#e0ac69","#c68642","#8d5524","#ffdbac"], HAIR=["#2b1d14","#4a2f1d","#1b1b1b","#6b4a2b"], SHIRT=["#e74c3c","#3498db","#27ae60","#f39c12","#9b59b6","#16a085","#e84393","#2d3436","#fdcb6e"], PANTS=["#34495e","#2c3e50","#7f8c8d","#6d4c41","#1e3799"];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const newLook=()=>({skin:pick(SKIN), hair:pick(HAIR), shirt:pick(SHIRT), pants:pick(PANTS), hijab:Math.random()<0.3?pick(["#e84393","#74b9ff","#a29bfe","#55efc4","#fab1a0","#2d3436"]):null, kid:Math.random()<0.15, old:Math.random()<0.12});
+const newLook=()=>{ const fem=Math.random()<0.5, r=Math.random;
+  const l={skin:pick(SKIN), hair:pick(HAIR), shirt:pick(SHIRT), pants:pick(PANTS), kid:r()<0.15, old:r()<0.12, shoes:pick(["#222","#5d4037","#fafafa","#c62828","#1565c0"]),
+    hs: fem ? pick(["panjang","panjang","kuncir","pendek"]) : pick(["pendek","pendek","jabrik","botak"]),
+    hijab: fem && r()<0.5 ? pick(["#e84393","#74b9ff","#a29bfe","#55efc4","#fab1a0","#2d3436","#8d6e63","#fff59d"]) : null,
+    skirt: fem && r()<0.45, glasses: r()<0.14, stripe: r()<0.18 ? pick(["#ffffff","#2d3436","#ffcf3f"]) : null, bag: r()<0.2 ? pick(["#37474f","#8d6e63","#c62828","#1565c0"]) : null};
+  if(!fem && l.old && r()<0.5) l.peci=true; else if(!fem && r()<0.18) l.cap=pick(["#c8643b","#1565c0","#2d3436","#27ae60","#f1c40f"]);
+  return l; };
+const TYPE_LOOK = {pelajar:()=>({shirt:"#ffffff", pants:pick(["#c62828","#1e3799","#757575"]), tie:pick(["#c62828","#1e3799","#757575"]), bag:pick(["#1565c0","#c62828","#37474f"]), kid:Math.random()<0.5}),
+  pekerja:()=>({shirt:pick(["#90caf9","#ffffff","#b0bec5"]), pants:"#263238", tie:pick(["#263238","#7b1fa2","#c62828"]), glasses:Math.random()<0.3}),
+  ojol:()=>({helm:"#2e7d32", shirt:"#2e7d32", pants:"#263238", stripe:null}), bapak:()=>({peci:Math.random()<0.5, shirt:"#8d4b1e", stripe:"#f4c96b", old:Math.random()<0.4}),
+  turis:()=>({skin:"#ffdbac", hair:pick(["#d4a017","#b5651d","#e0c068"]), cap:"#ffffff", glasses:true, bag:"#8d6e63", hijab:null}), konten:()=>({glasses:Math.random()<0.5, shirt:pick(["#e84393","#000000","#ffeb3b"])}),
+  maling:()=>({shirt:"#212121", pants:"#212121", cap:"#212121", glasses:"hitam", hijab:null, skirt:false}), anak:()=>({hijab:pick(["#e84393","#a29bfe","#2d3436"]), skirt:true})};
 const patienceMax = () => me.lvl>=10 ? 14 : 10;
 const CTYPES = [
   {k:"pelajar", n:"Pelajar", act:"🎒", w:20, qty:[1,1], kid:true, pat:1.2, loyal:0.05},
@@ -535,7 +660,11 @@ function boostMult(){ let p=0; if((me.hypeUntil||0)>=me.day) p+=60; if((me.kampu
 function shopTier(p){ return clamp((p.shop&&p.shop.tier)||0,0,TIERS.length-1); }
 const BAD = new Set(["utang","palsu","tumpah","maling"]);
 const SETIA = {k:"setia", n:"Pelanggan setia", act:"⭐", w:0, qty:[1,2], pat:1.4, loyal:0.15};
-function pickType(){ today.spawn=(today.spawn||0)+1; let t=pickType0(); if(BAD.has(t.k)){ if((today.bad||0)+1 > Math.floor(today.spawn*0.05)) { let g; do g=pickType0(); while(BAD.has(g.k)); t=g; } else today.bad=(today.bad||0)+1; } return t; }
+function pickType(){ today.spawn=(today.spawn||0)+1;
+  const firstThief = !tipSeen("thief") && today.spawn>=6 && !(today.thief>0), dailyThief = !(today.thief>0) && today.spawn>=14 && Math.random()<0.12;
+  if((firstThief||dailyThief) && scene==="shop" && !visiting && me.plot>=0){ today.thief=(today.thief||0)+1; today.bad=(today.bad||0)+1; return CTYPES.find(c=>c.k==="maling"); }
+  const evT = dayEventType(); if(evT && Math.random()<0.55){ const t=CTYPES.find(c=>c.k===evT); if(t) return t; }
+  let t=pickType0(); if(BAD.has(t.k)){ if((today.bad||0)+1 > Math.floor(today.spawn*0.05)) { let g; do g=pickType0(); while(BAD.has(g.k)); t=g; } else today.bad=(today.bad||0)+1; } return t; }
 function pickType0(){ const tot=CTYPES.reduce((s,t)=>s+t.w,0); let r=Math.random()*tot; for(const t of CTYPES){ r-=t.w; if(r<=0) return t; } return CTYPES[0]; }
 function spawnCustomer(){
   const pl = prodsNow(), want = pl[Math.floor(Math.random()*pl.length)], s = shelfOf(want.id);
@@ -546,7 +675,7 @@ function spawnCustomer(){
       if(r.visits>=3 && Math.random()<0.4) setTimeout(()=>{ spawnCustomer(); const f=walkers[walkers.length-1]; if(f){ f.bubble="👋"; f.bt=1.5; f.friendOf=r.name; } }, 700);
       return; } }
   const ty = pickType();
-  const look = newLook(); if(ty.kid) look.kid=true; if(ty.hijab && Math.random()<ty.hijab) look.hijab=pick(["#e84393","#74b9ff","#a29bfe","#2d3436"]); if(ty.old && Math.random()<ty.old) look.old=true; if(ty.cap) look.cap=ty.cap;
+  const look = Object.assign(newLook(), TYPE_LOOK[ty.k]?TYPE_LOOK[ty.k]():{}); if(ty.kid) look.kid=true; if(ty.hijab && Math.random()<ty.hijab) look.hijab=pick(["#e84393","#74b9ff","#a29bfe","#2d3436"]); if(ty.old && Math.random()<ty.old) look.old=true; if(ty.cap) look.cap=ty.cap;
   const qty = ty.qty[0]+Math.floor(Math.random()*(ty.qty[1]-ty.qty[0]+1));
   walkers.push({x:DOOR.x, y:DOOR.y, tx:s.x, ty:s.y+0.7, look, state:"in", want, qty, type:ty, name:pick(NAMES), ph:Math.random()*6, bubble:null, bt:0, t:0});
   if(ty.withKid){ const kl=newLook(); kl.kid=true; walkers.push({x:DOOR.x+0.3, y:DOOR.y+0.2, tx:s.x+0.4, ty:s.y+0.9, look:kl, state:"tag", follow:walkers[walkers.length-1], ph:0, bubble:null, bt:0, t:0}); }
@@ -590,6 +719,8 @@ function moveWalkers(dt){
     else if(w.state==="browse" && w.t>(w.type.browse||1.1)+0.9){
       if(stockOf(w.want.id)<=0){ today.lost++; L("lost",1); me.rating=clamp(me.rating-0.01,1,5); leave(w,"😞"); }
       else if(w.type.k==="maling"){ stealStart(w); }
+      else if(!BAD.has(w.type.k) && Math.random() > buyChance(w)){ today.lost++; L("lost",1); if(me.priceP>135) me.rating=clamp(me.rating-0.015,1,5); leave(w,"💸");
+        if(scene==="shop"&&!visiting){ const s=toScreen(w.x,w.y); floatText(s.x, s.y-55*cam.z, me.priceP>115?"Kemahalan!":"Nggak jadi"); } }
       else { w.state="queue"; w.counter=chooseCounter(); w.patience=patienceMax()*(w.type.pat||1)*comfort()*condPatience()*(((staff()[w.counter]||{}).lv||0)>=4?1.15:1); w.patMax=w.patience; queue.push(w); layoutQueue(); renderServe();
         if(w.type.k==="rewel"){ w.bubble="🧐"; w.bt=99; } }
     }
@@ -618,12 +749,13 @@ function tick(now){
     if(gameMin >= 24*60){ gameMin = 24*60-0.01; closeDay(true); }
     checkMonthRollover();
     if(shopOpen){
-      const h = Math.floor(gameMin/60), curve = h<5?0.12: h<6?0.35: h<9?0.9: h<11?0.6: h<14?1.6: h<17?0.7: h<21?1.5: 0.45;
-      const mult = NEWS_TODAY.m[String(weightOf())]||1;
-      const rate = (0.07 + me.rating*0.028 + me.fans*0.003 + me.viral*0.002) * curve * mult * (me.lvl>=30?1.15:1) * boostMult();
+      const h = Math.floor(gameMin/60), curve = h<5?0.45: h<6?0.6: h<9?1.0: h<11?0.75: h<14?1.6: h<17?0.85: h<21?1.5: 0.7;
+      const mult = NEWS_TODAY.m[String(weightOf())]||1, newbie = me.lvl<=3?1.8: me.lvl<=8?1.35: 1, ev = dayEventMult();
+      const rate = (0.07 + me.rating*0.028 + me.fans*0.003 + me.viral*0.002) * curve * mult * newbie * ev * (me.lvl>=30?1.15:1) * boostMult();
       spawnAcc += rate*dt; while(spawnAcc>=1){ spawnAcc--; if(walkers.length<16) spawnCustomer(); }
-      specialAcc += dt; const gap = NEWS_TODAY.bulk ? 25 : 38;
-      if(specialAcc > gap && today.specialDone < 4 && scene==="shop" && !visiting && h>=6 && h<22){ specialAcc = 0; if(totalStock()>0) special(); }
+      specialAcc += dt; const gap = (NEWS_TODAY.bulk ? 20 : 28) * (today.specialDone===0 ? 0.45 : 1);
+      if(specialAcc > gap && today.specialDone < 7 && scene==="shop" && !visiting && h>=5 && h<23 && !thief){ specialAcc = 0; if(totalStock()>0) special(); }
+      tickDayEvent();
     }
     moveWalkers(dt); tickQueue(dt); tickStaff(dt); tickThief(dt);
   }
@@ -663,7 +795,7 @@ function interactNear(){
 function enterShop(owner){
   scene="shop"; visiting = owner || null; $("news").style.display="none"; townPos = {x:avatar.x, y:avatar.y};
   avatar = {x:DOOR.x, y:DOOR.y-0.4}; target = visiting ? null : {x:BEHIND.x, y:BEHIND.y}; arriveAction=null;
-  cam.z = clamp(Math.min(innerWidth/620, (innerHeight-150)/470), 0.5, 1.5); centerOn(RW/2, RH/2+0.6); follow=false;
+  fitShop(); follow=false;
   $("bExit").style.display=""; document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));
   $("shopBar").style.display = visiting ? "none" : "";
   toast(visiting ? `Kamu mampir ke ${visiting.name}` : "Kamu di dalam tokomu. Atur rak & layani pembeli!");
@@ -829,9 +961,15 @@ function person(sx,sy,z,lk,ph,moving,lbl){
   const k = lk.kid?0.78:1, u = z*k, sw = moving?Math.sin(ph)*3*u:0, hs = lk.hs||"pendek", hair = lk.old?"#cfcfcf":(lk.hair||"#222");
   ctx.fillStyle="#0003"; ctx.beginPath(); ctx.ellipse(sx,sy+1,7*u,3*u,0,0,7); ctx.fill();
   if(hs==="panjang"&&!lk.hijab){ ctx.fillStyle=hair; ctx.beginPath(); ctx.roundRect(sx-7*u,sy-32*u,14*u,16*u,4*u); ctx.fill(); }
-  ctx.fillStyle=lk.pants; ctx.fillRect(sx-4*u+sw*0.3,sy-10*u,3*u,10*u); ctx.fillRect(sx+1*u-sw*0.3,sy-10*u,3*u,10*u);
+  if(lk.bag){ ctx.fillStyle=lk.bag; ctx.beginPath(); ctx.roundRect(sx+3*u,sy-22*u,6*u,10*u,2*u); ctx.fill(); }
+  if(lk.skirt){ ctx.fillStyle=lk.skin; ctx.fillRect(sx-3.5*u+sw*0.3,sy-5*u,2.5*u,5*u); ctx.fillRect(sx+1*u-sw*0.3,sy-5*u,2.5*u,5*u);
+    ctx.fillStyle=lk.pants; ctx.beginPath(); ctx.moveTo(sx-5*u,sy-11*u); ctx.lineTo(sx+5*u,sy-11*u); ctx.lineTo(sx+6.5*u,sy-4*u); ctx.lineTo(sx-6.5*u,sy-4*u); ctx.closePath(); ctx.fill(); }
+  else { ctx.fillStyle=lk.pants; ctx.fillRect(sx-4*u+sw*0.3,sy-10*u,3*u,10*u); ctx.fillRect(sx+1*u-sw*0.3,sy-10*u,3*u,10*u); }
   ctx.fillStyle=lk.shoes||"#222"; ctx.fillRect(sx-4.5*u+sw*0.3,sy-1.5*u,4*u,2*u); ctx.fillRect(sx+0.5*u-sw*0.3,sy-1.5*u,4*u,2*u);
   ctx.fillStyle=lk.shirt; ctx.beginPath(); ctx.roundRect(sx-6*u,sy-22*u,12*u,13*u,3*u); ctx.fill();
+  if(lk.stripe){ ctx.fillStyle=lk.stripe; for(let k=0;k<3;k++) ctx.fillRect(sx-6*u,sy-19*u+k*3.5*u,12*u,1.2*u); }
+  if(lk.tie){ ctx.fillStyle=lk.tie; ctx.beginPath(); ctx.moveTo(sx-1*u,sy-22*u); ctx.lineTo(sx+1*u,sy-22*u); ctx.lineTo(sx+1.5*u,sy-14*u); ctx.lineTo(sx,sy-12.5*u); ctx.lineTo(sx-1.5*u,sy-14*u); ctx.fill(); }
+  if(lk.bag){ ctx.strokeStyle=shade(lk.bag,0.7); ctx.lineWidth=1.2*u; ctx.beginPath(); ctx.moveTo(sx-3*u,sy-22*u); ctx.lineTo(sx+4*u,sy-13*u); ctx.stroke(); }
   ctx.fillStyle=lk.skin; ctx.fillRect(sx-8*u,sy-20*u-sw*0.2,2.5*u,9*u); ctx.fillRect(sx+5.5*u,sy-20*u+sw*0.2,2.5*u,9*u);
   if(lk.apron==="batik"){ ctx.fillStyle="#8d4b1e"; ctx.fillRect(sx-4.5*u,sy-18*u,9*u,9*u); ctx.fillStyle="#f4c96b"; for(let k=0;k<4;k++){ ctx.beginPath(); ctx.arc(sx-2.5*u+(k%2)*5*u,sy-15.5*u+Math.floor(k/2)*4*u,1.1*u,0,7); ctx.fill(); } }
   else if(lk.apron){ ctx.fillStyle=lk.apron; ctx.fillRect(sx-4.5*u,sy-18*u,9*u,9*u); }
@@ -844,6 +982,7 @@ function person(sx,sy,z,lk,ph,moving,lbl){
     if(hs==="botak"){ ctx.fillStyle="#ffffff44"; ctx.beginPath(); ctx.arc(sx-2*u,sy-31*u,2*u,0,7); ctx.fill(); } }
   if(lk.hat==="koboi"){ ctx.fillStyle="#8d5524"; ctx.beginPath(); ctx.ellipse(sx,sy-33*u,11*u,3*u,0,0,7); ctx.fill(); ctx.fillRect(sx-5.5*u,sy-40*u,11*u,7*u); ctx.fillStyle="#5d3a1a"; ctx.fillRect(sx-5.5*u,sy-35*u,11*u,1.6*u); }
   else if(lk.hat==="mahkota"){ ctx.fillStyle="#ffc107"; ctx.beginPath(); ctx.moveTo(sx-6*u,sy-33*u); ctx.lineTo(sx-6*u,sy-40*u); ctx.lineTo(sx-3*u,sy-36*u); ctx.lineTo(sx,sy-42*u); ctx.lineTo(sx+3*u,sy-36*u); ctx.lineTo(sx+6*u,sy-40*u); ctx.lineTo(sx+6*u,sy-33*u); ctx.closePath(); ctx.fill(); ctx.fillStyle="#e53935"; ctx.beginPath(); ctx.arc(sx,sy-36*u,1.2*u,0,7); ctx.fill(); }
+  else if(lk.helm){ ctx.fillStyle=lk.helm; ctx.beginPath(); ctx.arc(sx,sy-30*u,7.4*u,Math.PI,0); ctx.fill(); ctx.fillRect(sx-7.4*u,sy-30.5*u,14.8*u,2.2*u); ctx.fillStyle="#ffffff88"; ctx.fillRect(sx-4*u,sy-35*u,4*u,1.5*u); }
   else if(lk.peci){ ctx.fillStyle="#1b1b1b"; ctx.fillRect(sx-6*u,sy-37*u,12*u,5.5*u); }
   else if(lk.cap){ ctx.fillStyle=lk.cap; ctx.fillRect(sx-6.5*u,sy-35*u,13*u,4*u); ctx.fillRect(sx-1*u,sy-32*u,9*u,2*u); }
   ctx.fillStyle="#222"; ctx.fillRect(sx-2.6*u,sy-28.5*u,1.4*u,1.6*u); ctx.fillRect(sx+1.2*u,sy-28.5*u,1.4*u,1.6*u);
@@ -1091,12 +1230,24 @@ cv.addEventListener("pointerdown", e=>{ cv.setPointerCapture(e.pointerId); pts.s
   if(pts.size===2){ const [a,b]=[...pts.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y), z:cam.z}; }
   drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y}; moved=false; });
 cv.addEventListener("pointermove", e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch && pts.size===2){ const [a,b]=[...pts.values()]; cam.z=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,0.5,2.4); moved=true; return; }
+  if(pinch && pts.size===2){ const [a,b]=[...pts.values()]; cam.z=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d; clampCam(); moved=true; return; }
   if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>8){ moved=true; follow=false; }
-  if(moved){ cam.x=drag.cx-dx/cam.z; cam.y=drag.cy-dy/cam.z; } });
+  if(moved){ cam.x=drag.cx-dx/cam.z; cam.y=drag.cy-dy/cam.z; clampCam(); } });
 cv.addEventListener("pointerup", e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!moved && drag) tap(e.clientX,e.clientY); if(pts.size===0) drag=null; });
-cv.addEventListener("wheel", e=>{ e.preventDefault(); cam.z=clamp(cam.z*(e.deltaY<0?1.1:0.9),0.5,2.4); }, {passive:false});
+cv.addEventListener("wheel", e=>{ e.preventDefault(); cam.z=cam.z*(e.deltaY<0?1.1:0.9); clampCam(); }, {passive:false});
 
+// ---- kamera toko: zoom dibatasi & tidak bisa digeser sampai toko hilang ----
+const shopFitZ = () => clamp(Math.min(innerWidth/560, (innerHeight-200)/430), 0.45, 1.5);
+function fitShop(){ cam.z=shopFitZ(); centerOn(RW/2, RH/2+0.6); }
+function zoomLimits(){ return scene==="shop" ? [shopFitZ()*0.9, shopFitZ()*2.2] : [0.5, 2.4]; }
+function clampCam(){ const [a,b]=zoomLimits(); cam.z=clamp(cam.z,a,b); if(scene!=="shop") return;
+  const c=iso(RW/2, RH/2+0.6), mx=Math.max(60, innerWidth*0.28)/cam.z, my=Math.max(60, innerHeight*0.22)/cam.z;
+  cam.x=clamp(cam.x, c.x-mx, c.x+mx); cam.y=clamp(cam.y, c.y-my, c.y+my); }
+addEventListener("resize", ()=>{ if(scene==="shop") fitShop(); });
+// iOS tidak mematuhi user-scalable=no: cegah zoom halaman supaya UI tidak bergeser/terpotong
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t, e=>e.preventDefault(), {passive:false}));
+document.addEventListener("touchmove", e=>{ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
+let lastTouchEnd=0; document.addEventListener("touchend", e=>{ const n=Date.now(); if(n-lastTouchEnd<300 && e.target===cv) e.preventDefault(); lastTouchEnd=n; }, {passive:false});
 function walkTo(x,y,fn){ follow = scene==="town"; target={x,y}; arriveAction=fn||null; }
 function useTile(x,y){
   if(x<0||y<0||x>=N||y>=N) return false;
@@ -1139,7 +1290,7 @@ function toggleOpen(){ if(me.plot<0) return;
   if(shopOpen){ shopOpen=false; walkers.forEach(w=>{ if(w.state!=="out"&&w.state!=="tag") leave(w,null); }); queue=[]; renderServe(); toast("🔒 Toko tutup. Jam berhenti, kamu bebas jalan-jalan."); saveLocal(); renderPanels(); return; }
   autoRestockAll();
   if(!shopOpen && totalStock()===0){toast("Rak kosong! Kulakan dulu di Grosir 🚚");return}
-  shopOpen=!shopOpen; if(shopOpen) autoRestockAll(); if(!shopOpen && (today.served>0||today.cost>0)) closeDay(); renderPanels(); }
+  shopOpen=!shopOpen; if(shopOpen){ autoRestockAll(); spawnAcc=Math.max(spawnAcc,0.85); } if(!shopOpen && (today.served>0||today.cost>0)) closeDay(); renderPanels(); }
 $("bOpen").onclick=toggleOpen; $("bOpen2").onclick=toggleOpen;
 let boardTab="week";
 $("tabs").onclick=async e=>{ const t=e.target.dataset.t; if(!t) return; boardTab=t; if(boardScope==="all") await loadAllBoard(); [...$("tabs").children].forEach(b=>b.className=b.dataset.t===t?"":"sec"); renderPanels(); };
@@ -1305,16 +1456,19 @@ $("mTrack").onclick=()=>$("bMission").click();
 
 // ================= SIMULASI OFFLINE (karyawan jaga toko · 20 menit nyata = 1 hari) =================
 function offlineSim(){
-  if(!me.lastSeen || !me.wasOpen || me.plot<0) return null;
-  const st = staff().length; const away = (Date.now()-me.lastSeen)/1000; if(away < 300 || !st) return null;
-  let gm = Math.min(away, 3*20*60) / (20*60) * 1440, clock = me.clock||0, res = {income:0, cost:0, sold:0, served:0, days:0, wage:0, mins:gm};
+  if(!me.lastSeen || me.plot<0) return null;
+  const st = staff().length; const away = (Date.now()-me.lastSeen)/1000; if(away < 300) return null;
+  const lastDay = new Date(me.lastSeen).toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"});
+  const base = {away, newDay:lastDay!==todayStr(), staffN:st, wasOpen:!!me.wasOpen, income:0, cost:0, sold:0, served:0, days:0, wage:0, mins:0, items:{}};
+  if(!me.wasOpen || !st || totalStock()<=0) return base;
+  let gm = Math.min(away, 3*20*60) / (20*60) * 1440, clock = me.clock||0, res = Object.assign(base, {mins:gm});
   const ratio=me.priceP/100, chance=clamp(1.35-0.55*ratio,0.05,0.97);
   while(gm>0){ const step=Math.min(gm, 1440-clock); const h0=clock/60;
     // pembeli per menit game ≈ laju online, kapasitas dibatasi jumlah kasir
     for(let m=0;m<step;m+=30){ const h=Math.floor((clock+m)/60)%24, curve=h<5?0.12:h<6?0.35:h<9?0.9:h<11?0.6:h<14?1.6:h<17?0.7:h<21?1.5:0.45;
       const rate=(0.12+me.rating*0.05+me.fans*0.005)*curve*0.6; let n=Math.round(rate*30*(60/288)*1 + Math.random()*0.5); n=Math.min(n, st*4);
       for(let k=0;k<n;k++){ const pl=prodsNow().filter(p=>stockOf(p.id)>0); if(!pl.length) break; const p=pl[Math.floor(Math.random()*pl.length)];
-        if(Math.random()<chance){ setStock(p.id,stockOf(p.id)-1); const pr=price(p); res.income+=pr; res.sold++; res.served++; } } }
+        if(Math.random()<chance){ setStock(p.id,stockOf(p.id)-1); const pr=price(p); res.income+=pr; res.sold++; res.served++; res.items[p.id]=(res.items[p.id]||0)+1; } } }
     clock+=step; gm-=step;
     if(clock>=1440){ clock=0; res.days++; const ox=opexToday(); res.wage+=ox.gaji+ox.sewa+ox.listrik; me.day++; } }
   me.money += res.income - res.wage; L("income",res.income); L("sold",res.sold); L("served",res.served); L("wage",res.wage);
@@ -1322,12 +1476,25 @@ function offlineSim(){
   gameMin = clock; shopOpen = totalStock()>0; res.cost=res.wage; return res;
 }
 async function showOffline(res){
-  if(!res || (!res.income && !res.days)) return;
-  if(sb&&session) await serverCall("submit_day",{p_income:Math.round(res.income), p_cost:Math.round(res.wage), p_sold:res.sold, p_xp:Math.round(res.sold*2), p_rating:me.rating, p_fans:me.fans, p_viral:me.viral, p_days:Math.max(1,res.days)});
-  gainXp(res.sold*2); saveLocal(); renderHUD();
-  await ask(`<div class="card"><div>🧑‍💼 Selama kamu pergi, karyawan menjaga toko</div><div class="big">+${esc(rpS(res.income-res.wage))}</div>
-    <div>${Math.round(res.mins/60)} jam game · ${res.days} hari berganti</div><div>${res.served} pembeli dilayani · omzet ${esc(rpS(res.income))} · gaji ${esc(rpS(res.wage))}</div></div>
-    <p class="mut">Saat offline waktu berjalan lebih lambat: 20 menit nyata = 1 hari game (maks. 3 hari). Stok yang habis tidak bisa terjual.</p>`, [{l:"Mantap!"}]);
+  if(!res) return;
+  if(res.income || res.days){ if(sb&&session) await serverCall("submit_day",{p_income:Math.round(res.income), p_cost:Math.round(res.wage), p_sold:res.sold, p_xp:Math.round(res.sold*2), p_rating:me.rating, p_fans:me.fans, p_viral:me.viral, p_days:Math.max(1,res.days)});
+    gainXp(res.sold*2); saveLocal(); renderHUD(); }
+  const a=res.away, awayTxt = a<3600 ? `${Math.round(a/60)} menit` : a<86400 ? `${Math.floor(a/3600)} jam ${Math.round((a%3600)/60)} menit` : `${Math.floor(a/86400)} hari ${Math.floor((a%86400)/3600)} jam`;
+  const top = Object.entries(res.items||{}).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([id,n])=>{ const p=curBiz().prods.find(z=>z.id===id); return p?`${p.e} ${esc(p.n)} ×${n}`:""; }).join(" · ");
+  const empty = prodsNow().filter(p=>stockOf(p.id)<=0), rank = provList().filter(p=>weekScore(p)>0).sort((x,y)=>weekScore(y)-weekScore(x)).findIndex(p=>p.uid===me.uid)+1;
+  const pj = PROJECTS[projState.idx], pjPct = pj ? Math.floor((projState.raised||0)/pj.target*100) : 100;
+  const sales = res.income||res.days ? `<div class="card"><div>🧑‍💼 ${res.staffN} kasir menjaga toko selama kamu pergi</div><div class="big">+${esc(rpS(res.income-res.wage))}</div>
+      <div>${Math.round(res.mins/60)} jam game · ${res.days} hari berganti</div><div>${res.served} pembeli · omzet ${esc(rpS(res.income))} · gaji & sewa ${esc(rpS(res.wage))}</div>${top?`<div style="opacity:.9;font-size:13px">Terlaris: ${top}</div>`:""}</div>`
+    : `<div class="card"><div>🔒 Tokomu tutup selama kamu pergi</div><div class="mut">${!res.wasOpen?"Toko dalam keadaan tutup saat kamu pergi.":!res.staffN?(me.lvl>=5?"Belum ada kasir. Rekrut karyawan di menu Toko supaya tetap jualan saat kamu offline.":"Di Lv 5 kamu bisa merekrut kasir supaya toko tetap jualan saat kamu offline."):"Etalase kosong, tidak ada yang bisa dijual."}</div></div>`;
+  const rows = [
+    res.newDay ? `📋 <b>Misi harian baru</b> sudah tersedia` : "",
+    me.streak?.count ? `🔥 Login beruntun: <b>hari ke-${me.streak.count}</b>${me.streak.claimed!==keyDay()?" · hadiah menunggu di Misi":""}` : "",
+    rank ? `🏆 Peringkatmu minggu ini: <b>#${rank}</b> di ${esc(me.province||CURRENT_PROV)}` : "",
+    pj ? `🏗️ Proyek kampung: ${pj.e} ${esc(pj.n)} <b>${pjPct}%</b>` : "",
+    empty.length ? `⚠️ Stok habis: ${empty.slice(0,4).map(p=>p.e+" "+esc(p.n)).join(", ")}` : `📦 Stok aman (${totalStock()} barang di etalase)`,
+    DAY_EVENT ? `${DAY_EVENT.e} Hari ini: ${esc(DAY_EVENT.t)} jam ${fmtHM(DAY_EVENT.from)}–${fmtHM(DAY_EVENT.to)}` : ""].filter(Boolean);
+  await ask(`<div class="big">👋</div><h3>Selamat datang kembali!</h3><p class="mut">Kamu pergi ${awayTxt}.</p>${sales}<div class="recap">${rows.map(r=>`<div>${r}</div>`).join("")}</div>
+    ${res.income||res.days?`<p class="mut">Saat offline waktu berjalan lebih lambat: 20 menit nyata = 1 hari game (maks. 3 hari).</p>`:""}`, [{l:"Lanjut main"}]);
 }
 
 // ================= LAPORAN KEUANGAN BULANAN =================
@@ -1668,11 +1835,11 @@ $("bInstall").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.pr
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // ================= SUARA & MUSIK (WebAudio, tanpa file) =================
-const AUD = (()=>{ const d={music:0.5, sfx:0.8, vib:true}; try{ Object.assign(d, JSON.parse(localStorage.getItem("kc_audio")||"{}")); }catch(e){} return d; })();
+const AUD = (()=>{ const d={music:0.7, sfx:0.8, vib:true}; try{ Object.assign(d, JSON.parse(localStorage.getItem("kc_audio")||"{}")); }catch(e){} return d; })();
 let actx=null, musicGain=null, sfxGain=null, musicTimer=null, musicStep=0;
 function audioInit(){ if(actx) { if(actx.state==="suspended") actx.resume(); return; } try{ actx=new (window.AudioContext||window.webkitAudioContext)();
   musicGain=actx.createGain(); sfxGain=actx.createGain(); applyAudio(); musicGain.connect(actx.destination); sfxGain.connect(actx.destination); startMusic(); }catch(e){} }
-function applyAudio(){ if(musicGain) musicGain.gain.value=AUD.music*0.22; if(sfxGain) sfxGain.gain.value=AUD.sfx*0.55; try{ localStorage.setItem("kc_audio", JSON.stringify(AUD)); }catch(e){} }
+function applyAudio(){ if(musicGain) musicGain.gain.value=AUD.music*0.6; if(sfxGain) sfxGain.gain.value=AUD.sfx*0.55; try{ localStorage.setItem("kc_audio", JSON.stringify(AUD)); }catch(e){} }
 addEventListener("pointerdown", audioInit); addEventListener("keydown", audioInit);
 function tone(f, t0, dur, type, vol, dest){ const o=actx.createOscillator(), g=actx.createGain(); o.type=type||"sine"; o.frequency.value=f;
   g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol||0.3,t0+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(dest||sfxGain); o.start(t0); o.stop(t0+dur+0.05); }
@@ -1950,8 +2117,9 @@ setInterval(()=>{ if(sb&&session&&!document.hidden) sb.rpc("heartbeat").then(()=
 
 // ================= BOOT =================
 if(CFG.ENV==="test"){ const b=document.createElement("div"); b.className="testbar"; b.textContent="🧪 SERVER TESTING · progres tidak dihitung di server publik"; document.body.appendChild(b); }
-$("news").innerHTML = `<b>📰 Kabar kampung hari ini:</b> ${esc(NEWS_TODAY.t)} <span class="mut">· Pembeli spesial hari ini: ${SPECIAL_TODAY.e} ${esc(SPECIAL_TODAY.t)}</span>`;
-setTimeout(()=>$("news").style.display="none", 12000); $("news").onclick=()=>$("news").style.display="none";
+function showNews(){ const el=$("news"); if(!el) return; el.innerHTML = `<b>📰 Kabar kampung · Hari ${me.day}:</b> ${esc(NEWS_TODAY.t)}<div class="mut">${DAY_EVENT?`${DAY_EVENT.e} <b>${esc(DAY_EVENT.t)}</b> jam ${fmtHM(DAY_EVENT.from)}–${fmtHM(DAY_EVENT.to)} · `:""}🗣️ ${esc(NEWS_TODAY.gosip)}</div>`;
+  if(scene==="town") el.style.display=""; clearTimeout(showNews.h); showNews.h=setTimeout(()=>el.style.display="none", 12000); }
+showNews(); $("news").onclick=()=>$("news").style.display="none";
 if(me.plot>=0){ townPos=plotFront(me.plot); avatar=townPos; }
 centerOn(avatar.x, avatar.y);
 if(me.clock!=null) gameMin=me.clock; updateStreak(); const offRes = CFG.SUPABASE_URL?null:offlineSim(); bootReport(); renderHUD(); renderPanels(); requestAnimationFrame(tick); if(offRes) setTimeout(()=>showOffline(offRes),900);
