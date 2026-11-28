@@ -161,10 +161,11 @@ function showAuth(mode, then){
         const ref=($("aR")?.value||"").trim();
         r = await sb.auth.signUp({email:toEmail(u), password:p, options:{data:{username:u.toLowerCase(), ref:ref.toLowerCase()}}});
         if(r.error && /registered|exists/i.test(r.error.message)) return err("Username sudah dipakai"), $("aGo").disabled=false;
+        if(r.error && /rate limit|email/i.test(r.error.message)) return err("Pendaftaran ditolak server: verifikasi email masih aktif di Supabase. Admin perlu mematikan 'Confirm email'."), $("aGo").disabled=false;
         if(!r.error && !r.data.session) return err("Akun dibuat, tapi verifikasi email masih aktif di Supabase. Matikan 'Confirm email'."), $("aGo").disabled=false;
       } else {
         r = await sb.auth.signInWithPassword({email:toEmail(u), password:p});
-        if(r.error) return err("Username atau password salah"), $("aGo").disabled=false;
+        if(r.error) return err(/confirm/i.test(r.error.message)?"Akun belum aktif: admin perlu mematikan \"Confirm email\" di Supabase.":"Username atau password salah"), $("aGo").disabled=false;
       }
       if(r.error) return err(r.error.message), $("aGo").disabled=false;
       session = r.data.session; $("modal").className="modal"; await afterLogin(); setTimeout(tutStart, 400); toast("Selamat datang, @"+u.toLowerCase()+"!"); if(then) then();
@@ -175,7 +176,7 @@ async function logout(){ if(!sb) return; await sb.auth.signOut(); session=null; 
 const fromRow = r => ({look:r.look||null, name:r.name, plot:r.plot, biz:r.biz, owned:r.owned||[r.biz], lvl:r.lvl, xp:r.xp, money:Number(r.money), rating:Number(r.rating), fans:r.fans, viral:Number(r.viral), day:r.day});
 async function refreshWorld(){
   if(!sb) return;
-  const [p,l] = await Promise.all([sb.from("players").select("id,name,plot,biz,lvl,xp,money,rating,fans,province,look").limit(1000), sb.from("like_counts").select("*")]);
+  const [p,l] = await Promise.all([sb.from("players").select("*").limit(1000), sb.from("like_counts").select("*")]);
   if(p.data) others = p.data.filter(r=>r.id!==me.uid).map(r=>({uid:r.id, ...fromRow(r)}));
   if(l.data){likesCount={}; l.data.forEach(r=>likesCount[r.target]=r.likes)}
   renderPanels();
