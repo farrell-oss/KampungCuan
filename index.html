@@ -180,6 +180,14 @@ a.btn{display:block;text-align:center;background:#f6a821;color:#2a2118;font-weig
 .sel{color:#2a2118!important;background:#fff!important;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#2a2118 50%),linear-gradient(135deg,#2a2118 50%,transparent 50%)!important;background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%!important;background-size:6px 6px!important;background-repeat:no-repeat!important;padding-right:32px}
 .sel option{color:#2a2118;background:#fff}
 .testbar{position:fixed;left:0;right:0;top:0;z-index:50;background:#7b1fa2;color:#fff;font:800 11px Nunito;text-align:center;padding:2px 0;pointer-events:none}
+.mini-btn{padding:4px 8px;font-size:11px;min-height:0!important;margin-top:4px;background:#e9f7ee;color:#1f5f4a}
+.prod.lock{opacity:.55}.col{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.tierbox{background:#fff4d6;border:2px solid #ffcf3f;border-radius:12px;padding:8px;margin-bottom:8px}
+.ktp{background:linear-gradient(135deg,#bbdefb,#e3f2fd 60%,#c8e6c9);border-radius:12px;padding:10px;border:1px solid #90caf9;box-shadow:0 3px 8px #0002}
+.ktp-h{text-align:center;font:800 13px Nunito;color:#0d47a1;letter-spacing:.5px}.ktp-h span{font-size:11px;font-weight:700}
+.ktp-b{display:flex;gap:10px;margin-top:6px}.ktp-f{flex:1;font-size:12px}.ktp-f div{display:grid;grid-template-columns:62px 1fr;gap:4px;padding:1px 0}.ktp-f span{color:#455a64}
+#ktpPic{width:72px;height:88px;border-radius:4px;flex:none}
+.promo-first{background:#fff4d6;border:2px dashed #f6a821;border-radius:12px;padding:8px;text-align:center;margin:8px 0}
 </style>
 </head>
 <body>
@@ -206,6 +214,7 @@ a.btn{display:block;text-align:center;background:#f6a821;color:#2a2118;font-weig
   <button id="bGrosir"><span class="ic">🚚</span><span>Grosir</span></button>
   <button id="bMission"><span class="ic">📋</span><span>Misi</span><i class="badge" id="mBadge" style="display:none">0</i></button>
   <button id="bChar"><span class="ic">🧑‍🎨</span><span>Karakter</span></button>
+  <button id="bKTP"><span class="ic">🪪</span><span>KTP</span></button>
   <button id="bBoard"><span class="ic">🏆</span><span>Peringkat</span></button>
   <button id="bSeason"><span class="ic">🎯</span><span>Season</span></button>
   <button id="bBiz"><span class="ic">📈</span><span>Usahaku</span></button>
@@ -224,6 +233,7 @@ a.btn{display:block;text-align:center;background:#f6a821;color:#2a2118;font-weig
   <div class="mut" id="todayStat"></div>
   <div id="debtList" style="margin-top:6px"></div>
   <div id="onlineBox" style="margin-top:8px"></div>
+  <div id="promoBox" style="margin-top:8px"></div>
   <div id="staffBox" style="margin-top:8px"></div>
   <button class="sec" id="bDecor2" style="margin-top:8px">🎨 Hias tampilan toko</button>
 </div>
@@ -244,10 +254,15 @@ a.btn{display:block;text-align:center;background:#f6a821;color:#2a2118;font-weig
   <div id="topBody"></div>
 </div>
 
+<div class="panel" id="pKTP">
+  <h2>🪪 KTP Kampung Cuan<button class="sec" data-close>✕</button></h2>
+  <div id="ktpBody"></div>
+</div>
+
 <div class="panel" id="pBoard">
   <h2>🏆 Peringkat<button class="sec" data-close>✕</button></h2>
   <div class="tabs" id="scopeTabs"><button data-s="server">Server ini</button><button class="sec" data-s="all">Semua server</button></div>
-  <div class="tabs" id="tabs"><button data-t="money">Top Juragan</button><button class="sec" data-t="lvl">Level</button><button class="sec" data-t="fav">Rating</button></div>
+  <div class="tabs" id="tabs"><button data-t="week">Mingguan</button><button class="sec" data-t="money">Terkaya</button><button class="sec" data-t="lvl">Level</button><button class="sec" data-t="fav">Rating</button></div>
   <ol id="board" class="board"></ol>
   <div id="awards"></div>
 </div>
