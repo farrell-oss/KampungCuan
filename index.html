@@ -242,6 +242,29 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
   .dock button{flex:1 1 0;min-width:0;padding:4px 2px}
   .mapgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* v9 */
+.mtrack{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px)}
+body.inshop .mtrack{display:none!important}
+.autorow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-top:4px;font-size:12px}
+.autorow label{display:flex;align-items:center;gap:4px;color:var(--ink)}
+.autorow input[type=number]{width:58px;padding:4px 6px;border-radius:8px;border:2px solid #e7d6b5;font:700 13px Nunito}
+#bCatch{flex-direction:column;gap:4px}
+.cbar{display:block;width:120px;height:8px;background:#0003;border-radius:99px;overflow:hidden}
+.cbar i{display:block;height:100%;background:#ffcf3f;transition:width .1s}
+.board .prz{display:block;font-size:10px;color:#b87800;font-weight:800}
+details.perks{margin-top:6px;background:#fff8ea;border:2px solid #e7d6b5;border-radius:12px;padding:6px 10px}
+details.perks summary{font-weight:800;cursor:pointer}
+.perk{display:grid;grid-template-columns:42px 1fr auto;gap:6px;align-items:center;font-size:12px;padding:4px 0;border-top:1px dashed #e7d6b5;opacity:.75}
+.perk.on{opacity:1}.perk.on b{color:#1f5f4a}.perk i{font-style:normal;color:#8a6d3b}
+#profHelp textarea,#profHelp input[type=text]{width:100%;box-sizing:border-box;border:2px solid #e7d6b5;border-radius:12px;padding:8px;font:600 14px Nunito,system-ui,sans-serif}
+.fb{background:#fff8ea;border:2px solid #e7d6b5;border-radius:12px;padding:8px;margin:6px 0;color:var(--ink);font-size:13px}
+.fb .tag{background:#1f5f4a;color:#fff;border-radius:99px;padding:0 8px;font-size:11px}
+.fb .reply{background:#e8f5e9;border-radius:8px;padding:4px 8px;margin-top:4px}
+.fb small{color:#8a6d3b}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.grid2 button.gold{grid-column:1/-1;background:#f6a821}
+#profTabs{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -271,6 +294,7 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
   <button id="bShop"><span class="ic">🏪</span><span>Toko</span><i class="badge dot" id="stockDot" style="display:none">!</i></button>
   <button id="bGrosir"><span class="ic">🚚</span><span>Grosir</span></button>
   <button id="bMission"><span class="ic">📋</span><span>Misi</span><i class="badge" id="mBadge" style="display:none">0</i></button>
+  <button id="bRank"><span class="ic">🏆</span><span>Peringkat</span></button>
   <button id="bMap"><span class="ic">🗺️</span><span>Peta</span></button>
   <button id="bProfile"><span class="ic">👤</span><span>Profil</span></button>
   <button id="bInstall" style="display:none"><span class="ic">📲</span><span>Pasang</span></button>
@@ -332,11 +356,13 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
 
 <div class="panel" id="pProfile">
   <h2>👤 Profil<button class="sec" data-close>✕</button></h2>
-  <div class="tabs" id="profTabs"><button data-pt="ktp">🪪 KTP</button><button class="sec" data-pt="char">🧑‍🎨 Karakter</button><button class="sec" data-pt="biz">📈 Usaha</button><button class="sec" data-pt="sound">🔊 Suara</button></div>
+  <div class="tabs" id="profTabs"><button data-pt="ktp">🪪 KTP</button><button class="sec" data-pt="char">🧑‍🎨 Karakter</button><button class="sec" data-pt="biz">📈 Usaha</button><button class="sec" data-pt="sound">🔊 Suara</button><button class="sec" data-pt="help">💬 Bantuan</button><button class="sec" data-pt="dev" id="ptDev" hidden>🧪 Dev</button></div>
   <div id="profKTP"><div id="ktpBody"></div></div>
   <div id="profChar" hidden></div>
   <div id="profBiz" hidden><div class="mut" id="lvInfo"></div><div id="bizList"></div></div>
   <div id="profSound" hidden></div>
+  <div id="profHelp" hidden></div>
+  <div id="profDev" hidden></div>
 </div>
 
 <div class="panel fullpage" id="pMap">
