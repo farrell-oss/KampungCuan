@@ -72,16 +72,31 @@ const seedOf = s => [...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0, 7);
 let NEWS_TODAY = NEWS[seedOf(todayStr()) % NEWS.length];
 const SPECIAL_TODAY = SPECIALS[seedOf(todayStr()+"s") % SPECIALS.length];
 const CFG = window.JN_CONFIG || {};
+const PROVINCES = [
+ ["Aceh","🕌"],["Sumatera Utara","🏞️"],["Sumatera Barat","🐃"],["Riau","🛶"],["Kepulauan Riau","⚓"],["Jambi","🐯"],["Sumatera Selatan","🌉"],
+ ["Kepulauan Bangka Belitung","🏖️"],["Bengkulu","🌺"],["Lampung","🐘"],["DKI Jakarta","🗼"],["Jawa Barat","🎭"],["Banten","🦏"],["Jawa Tengah","🛕"],
+ ["DI Yogyakarta","👑"],["Jawa Timur","🌋"],["Bali","🌴"],["Nusa Tenggara Barat","🐎"],["Nusa Tenggara Timur","🦎"],["Kalimantan Barat","🧭"],
+ ["Kalimantan Tengah","🦧"],["Kalimantan Selatan","🚣"],["Kalimantan Timur","🏙️"],["Kalimantan Utara","🌳"],["Sulawesi Utara","🐠"],["Gorontalo","🌽"],
+ ["Sulawesi Tengah","🗿"],["Sulawesi Barat","🧵"],["Sulawesi Selatan","⛵"],["Sulawesi Tenggara","🦀"],["Maluku","🌶️"],["Maluku Utara","🏝️"],
+ ["Papua Barat","🐦"],["Papua","🏔️"]];
+const provIcon = p => (PROVINCES.find(x=>x[0]===p)||["","🏛️"])[1];
+let CURRENT_PROV = (()=>{ try{ return localStorage.getItem("kc_prov")||"Jawa Barat" }catch(e){ return "Jawa Barat" } })();
+function setProv(p){ CURRENT_PROV=p; try{localStorage.setItem("kc_prov",p)}catch(e){} }
+const provOptions = sel => PROVINCES.map(([n,i])=>`<option value="${n}" ${n===sel?"selected":""}>${i} ${n}</option>`).join("");
 const SEASON = CFG.SEASON || {name:"Musim Cuan #1", targetPlayersLv10:200, targetMoney:5e9, capacity:500};
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2400)}
 
 // ================= DUNIA KOTA (open world) =================
-const N = 18, TW = 64, TH = 32;
-const isRoad = (x,y) => x%6===2 || y%6===2;
-const HALL = [8,8], GROSIR = [9,9];
-const isSpecial = (x,y) => (x===HALL[0]&&y===HALL[1]) || (x===GROSIR[0]&&y===GROSIR[1]) || (x===9&&y===8) || (x===8&&y===9);
+const N = 49, TW = 64, TH = 32;
+const isRoad = (x,y) => x%6===3 || y%6===3;
+const isPark = (x,y) => x>=22&&x<=26&&y>=22&&y<=26;
+const HALL = [24,24], GROSIR = [28,24];
+const isSpecial = (x,y) => isPark(x,y) || (x===GROSIR[0]&&y===GROSIR[1]);
+const nearRoad = (x,y) => [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const a=x+dx,b=y+dy; return a>=0&&b>=0&&a<N&&b<N&&isRoad(a,b)});
 const PLOTS = [];
-for (let y=0;y<N;y++) for (let x=0;x<N;x++) if(!isRoad(x,y)&&!isSpecial(x,y)) PLOTS.push(y*N+x);
+for (let y=0;y<N;y++) for (let x=0;x<N;x++) if(!isRoad(x,y)&&!isSpecial(x,y)&&nearRoad(x,y)&&(x+y)%2===0) PLOTS.push(y*N+x);
+const PLOTSET = new Set(PLOTS);
+function plotFront(id){ const x=id%N, y=Math.floor(id/N); for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){ if(isRoad(x+dx,y+dy)) return {x:x+0.5+dx*0.75, y:y+0.5+dy*0.75}; } return {x:x+0.5,y:y+1.2}; }
 const cv = $("cv"); let ctx = cv.getContext("2d");
 let cam = {x:0, y:0, z:1}, DPR = 1, follow = true;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;}
@@ -93,12 +108,12 @@ function toGrid(sx,sy){const wx=(sx-innerWidth/2)/cam.z+cam.x, wy=(sy-innerHeigh
 
 // ================= STATE =================
 const blank = () => ({name:"", plot:-1, biz:"kelontong", owned:["kelontong"], lvl:1, xp:0, money:200000, rating:3, fans:0, viral:0,
-  stock:{}, priceP:100, day:1, likeDay:"", liked:[], uid:"local"});
+  stock:{}, priceP:100, day:1, likeDay:"", liked:[], uid:"local", diamonds:100, items:["pot"], shop:null, code:"", province:""});
 let me = Object.assign(blank(), load());
 let others = [], likesCount = {}, sb = null, online = false;
 let gameMin = 6*60, shopOpen = false, paused = false, today = newToday();
 let scene = "town", visiting = null;          // visiting = pemain lain yang tokonya sedang dikunjungi
-let townPos = {x:N/2+0.5, y:N/2+2.6}, shopPos = {x:1.3, y:3.2};
+let townPos = {x:24.5, y:27.6}, shopPos = {x:1.3, y:3.2};
 let avatar = townPos, target = null, arriveAction = null;
 let walkers = [], queue = [];
 function newToday(){return {income:0, cost:0, sold:0, lost:0, xp:0, served:0, specialDone:0}}
@@ -133,9 +148,11 @@ async function afterLogin(){
   const uname = session.user.user_metadata?.username || "";
   $("hMode").textContent = "🟢 @"+uname;
   const {data} = await sb.from("players").select("*").eq("id", me.uid).maybeSingle();
-  if(data) Object.assign(me, fromRow(data)); else { me.plot=-1; me.name=""; }
+  if(data) Object.assign(me, fromRow(data)); else { me.plot=-1; me.name=""; me.diamonds=0; me.items=[]; }
+  const prov = data?.province || session.user.user_metadata?.province || CURRENT_PROV;
+  if(prov!==CURRENT_PROV){ setProv(prov); await refreshWorld(); }
   others = others.filter(o=>o.uid!==me.uid);
-  if(me.plot>=0){ const g=plotXY(me.plot); townPos={x:g.x+0.5,y:g.y+1.3}; if(scene==="town"){ avatar=townPos; } } else toast("Klik kavling “Dijual” untuk buka tokomu");
+  if(me.plot>=0){ townPos=plotFront(me.plot); if(scene==="town"){ avatar=townPos; } } else toast("Klik kavling “Dijual” untuk buka tokomu");
   renderHUD(); renderPanels();
 }
 const toEmail = u => u.toLowerCase()+"@pemain.kampungcuan.id";
@@ -144,7 +161,7 @@ function showAuth(mode, then){
    <div class="tabs" style="justify-content:center"><button id="aD" class="${mode==="daftar"?"":"sec"}">Daftar</button><button id="aM" class="${mode==="masuk"?"":"sec"}">Masuk</button></div>
    <label class="mut">Username</label><input type="text" id="aU" maxlength="20" autocomplete="username" placeholder="contoh: warungrini">
    <label class="mut">Password</label><input type="text" id="aP" maxlength="64" autocomplete="${mode==="daftar"?"new-password":"current-password"}" style="-webkit-text-security:disc" placeholder="minimal 6 karakter">
-   ${mode==="daftar"?`<label class="mut">Kode teman (boleh kosong)</label><input type="text" id="aR" maxlength="20" placeholder="username temanmu" value="${esc(new URLSearchParams(location.search).get("ref")||"")}">`:""}
+   ${mode==="daftar"?`<label class="mut">Server provinsi (tempat tokomu berada)</label><select id="aProv" class="sel">${provOptions(CURRENT_PROV)}</select><label class="mut">Kode teman (boleh kosong)</label><input type="text" id="aR" maxlength="20" placeholder="username temanmu" value="${esc(new URLSearchParams(location.search).get("ref")||"")}">`:""}
    <p class="mut" id="aErr" style="color:#c8423a"></p>
    <div class="opts"><button id="aGo">${mode==="daftar"?"Daftar dan mulai":"Masuk"}</button><button class="sec" id="aX">Lihat-lihat kota dulu</button></div>`;
   $("modal").className="modal on";
@@ -159,7 +176,7 @@ function showAuth(mode, then){
       let r;
       if(mode==="daftar"){
         const ref=($("aR")?.value||"").trim();
-        r = await sb.auth.signUp({email:toEmail(u), password:p, options:{data:{username:u.toLowerCase(), ref:ref.toLowerCase()}}});
+        r = await sb.auth.signUp({email:toEmail(u), password:p, options:{data:{username:u.toLowerCase(), ref:ref.toLowerCase(), province:$("aProv").value}}});
         if(r.error && /registered|exists/i.test(r.error.message)) return err("Username sudah dipakai"), $("aGo").disabled=false;
         if(r.error && /rate limit|email/i.test(r.error.message)) return err("Pendaftaran ditolak server: verifikasi email masih aktif di Supabase. Admin perlu mematikan 'Confirm email'."), $("aGo").disabled=false;
         if(!r.error && !r.data.session) return err("Akun dibuat, tapi verifikasi email masih aktif di Supabase. Matikan 'Confirm email'."), $("aGo").disabled=false;
@@ -168,15 +185,15 @@ function showAuth(mode, then){
         if(r.error) return err(/confirm/i.test(r.error.message)?"Akun belum aktif: admin perlu mematikan \"Confirm email\" di Supabase.":"Username atau password salah"), $("aGo").disabled=false;
       }
       if(r.error) return err(r.error.message), $("aGo").disabled=false;
-      session = r.data.session; $("modal").className="modal"; await afterLogin(); setTimeout(tutStart, 400); toast("Selamat datang, @"+u.toLowerCase()+"!"); if(then) then();
+      if(mode==="daftar") setProv($("aProv").value); session = r.data.session; $("modal").className="modal"; await afterLogin(); setTimeout(tutStart, 400); toast("Selamat datang, @"+u.toLowerCase()+"!"); if(then) then();
     }catch(e){ err("Gagal terhubung, coba lagi"); $("aGo").disabled=false; }
   };
 }
 async function logout(){ if(!sb) return; await sb.auth.signOut(); session=null; location.reload(); }
-const fromRow = r => ({look:r.look||null, name:r.name, plot:r.plot, biz:r.biz, owned:r.owned||[r.biz], lvl:r.lvl, xp:r.xp, money:Number(r.money), rating:Number(r.rating), fans:r.fans, viral:Number(r.viral), day:r.day});
+const fromRow = r => ({look:r.look||null, diamonds:r.diamonds??0, items:r.items||[], shop:r.shop||null, code:r.code||"", province:r.province||"", name:r.name, plot:r.plot, biz:r.biz, owned:r.owned||[r.biz], lvl:r.lvl, xp:r.xp, money:Number(r.money), rating:Number(r.rating), fans:r.fans, viral:Number(r.viral), day:r.day});
 async function refreshWorld(){
   if(!sb) return;
-  const [p,l] = await Promise.all([sb.from("players").select("*").limit(1000), sb.from("like_counts").select("*")]);
+  const [p,l] = await Promise.all([sb.from("players").select("*").eq("province", CURRENT_PROV).limit(1000), sb.from("like_counts").select("*")]);
   if(p.data) others = p.data.filter(r=>r.id!==me.uid).map(r=>({uid:r.id, ...fromRow(r)}));
   if(l.data){likesCount={}; l.data.forEach(r=>likesCount[r.target]=r.likes)}
   renderPanels();
@@ -363,20 +380,60 @@ function box(sx,sy,w,h,H,cTop,cL,cR){ w*=cam.z; h*=cam.z; H*=cam.z;
   ctx.beginPath(); ctx.moveTo(sx,sy-h-H); ctx.lineTo(sx+w,sy-H); ctx.lineTo(sx,sy+h-H); ctx.lineTo(sx-w,sy-H); ctx.closePath(); ctx.fillStyle=cTop; ctx.fill(); }
 function label(text, sx, sy, bg, fg){ ctx.font=`800 ${Math.round(10*cam.z)}px Nunito,sans-serif`; ctx.textAlign="center"; const t=text.length>20?text.slice(0,19)+"…":text;
   const tw=ctx.measureText(t).width+10; ctx.fillStyle=bg; ctx.beginPath(); ctx.roundRect(sx-tw/2, sy-11*cam.z, tw, 15*cam.z, 4*cam.z); ctx.fill(); ctx.fillStyle=fg; ctx.fillText(t, sx, sy); }
-function building(sx,sy,color,hgt,name,emoji,mine,lvl,open){
-  const w=26, h=13, H=hgt;
-  box(sx,sy,w,h,H,"#f6ead2","#efe0c4","#dcc9a8");
-  // atap pelana
-  const z=cam.z; ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(sx-(w+4)*z,sy-H*z); ctx.lineTo(sx,sy+(h+2)*z-H*z); ctx.lineTo(sx,sy+(h+2)*z-(H+12)*z); ctx.lineTo(sx-(w+4)*z,sy-(H+12)*z); ctx.closePath(); ctx.fill();
-  ctx.fillStyle=shade(color,0.8); ctx.beginPath(); ctx.moveTo(sx+(w+4)*z,sy-H*z); ctx.lineTo(sx,sy+(h+2)*z-H*z); ctx.lineTo(sx,sy+(h+2)*z-(H+12)*z); ctx.lineTo(sx+(w+4)*z,sy-(H+12)*z); ctx.closePath(); ctx.fill();
-  ctx.fillStyle=shade(color,1.15); ctx.beginPath(); ctx.moveTo(sx,sy-(h+H+14)*z); ctx.lineTo(sx+(w+4)*z,sy-(H+12)*z); ctx.lineTo(sx,sy+(h+2)*z-(H+12)*z); ctx.lineTo(sx-(w+4)*z,sy-(H+12)*z); ctx.closePath(); ctx.fill();
-  // pintu & etalase (sisi kiri = depan)
-  ctx.fillStyle="#6b4a2b"; ctx.beginPath(); ctx.moveTo(sx-9*z,sy+8*z); ctx.lineTo(sx-2*z,sy+11.5*z); ctx.lineTo(sx-2*z,sy+(11.5-H*0.6)*z); ctx.lineTo(sx-9*z,sy+(8-H*0.6)*z); ctx.fill();
-  ctx.fillStyle=open?"#ffe9a8":"#b9d7e6"; ctx.beginPath(); ctx.moveTo(sx-23*z,sy+1*z); ctx.lineTo(sx-12*z,sy+6.5*z); ctx.lineTo(sx-12*z,sy+(6.5-H*0.45)*z); ctx.lineTo(sx-23*z,sy+(1-H*0.45)*z); ctx.fill();
-  // tenda warna-warni
-  for(let i=0;i<5;i++){ ctx.fillStyle=i%2?"#fff":color; const a=-26+i*5.2; ctx.beginPath(); ctx.moveTo(sx+a*z,sy+(a/2+13-H*0.62)*z); ctx.lineTo(sx+(a+5.2)*z,sy+((a+5.2)/2+13-H*0.62)*z); ctx.lineTo(sx+(a+5.2)*z,sy+((a+5.2)/2+18-H*0.62)*z); ctx.lineTo(sx+a*z,sy+(a/2+18-H*0.62)*z); ctx.fill(); }
-  if(cam.z>0.55 && name){ label(name, sx, sy-(H+h+18)*z, mine?"#ffcf3f":"#1f5f4a", mine?"#2a2118":"#fff");
-    if(lvl){ ctx.font=`700 ${Math.round(9*z)}px Nunito`; ctx.fillStyle="#2a2118"; ctx.textAlign="center"; ctx.fillText(`${emoji} Lv ${lvl}${open?" · buka":""}`, sx, sy+(h+12)*z); } }
+const DEF_SHOP = {wall:"#f6ead2", awning:"#c8643b", sign:"#1f5f4a", roof:"#8b5a2b", decos:["pot"]};
+const DECOS = [
+  {id:"pot", n:"Pot bunga", e:"🪴", price:0}, {id:"flower", n:"Taman bunga", e:"🌷", price:20}, {id:"bench", n:"Bangku kayu", e:"🪑", price:30},
+  {id:"flag", n:"Umbul-umbul", e:"🚩", price:25}, {id:"lamp", n:"Lampu taman", e:"🏮", price:40}, {id:"cat", n:"Kucing toko", e:"🐈", price:50},
+  {id:"umbrella", n:"Meja payung", e:"⛱️", price:60}, {id:"neon", n:"Papan neon", e:"✨", price:80}, {id:"cart", n:"Gerobak", e:"🛒", price:70}];
+const COLORS = { wall:["#f6ead2","#ffffff","#ffe0b2","#c8e6c9","#bbdefb","#f8bbd0","#d7ccc8","#fff59d"],
+  awning:["#c8643b","#e74c3c","#3498db","#27ae60","#f39c12","#9b59b6","#e84393","#2d3436"],
+  sign:["#1f5f4a","#2d3436","#c0392b","#1e3799","#8e44ad","#d35400","#b8860b"],
+  roof:["#8b5a2b","#6d4c41","#455a64","#37474f","#a1887f","#5d4037"] };
+const shopStyle = p => Object.assign({}, DEF_SHOP, p.shop||{});
+function face(pts, fill){ ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(const p of pts.slice(1)) ctx.lineTo(p[0],p[1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+function building(sx,sy,st,name,emoji,mine,lvl,open,big){
+  const z=cam.z, w=27*z, h=13.5*z, H=(big?46:34+Math.min(14,(lvl||1)*0.5))*z;
+  // halaman (paving)
+  face([[sx,sy-h-3*z],[sx+w+6*z,sy],[sx,sy+h+3*z],[sx-w-6*z,sy]], "#d9cfb8");
+  // dinding: kiri = depan toko, kanan = samping
+  face([[sx-w,sy],[sx,sy+h],[sx,sy+h-H],[sx-w,sy-H]], st.wall);
+  face([[sx+w,sy],[sx,sy+h],[sx,sy+h-H],[sx+w,sy-H]], shade(st.wall,0.82));
+  // atap datar + list
+  face([[sx,sy-h-H],[sx+w,sy-H],[sx,sy+h-H],[sx-w,sy-H]], st.roof);
+  face([[sx-w,sy-H],[sx,sy+h-H],[sx,sy+h-H+4*z],[sx-w,sy-H+4*z]], shade(st.roof,0.75));
+  face([[sx+w,sy-H],[sx,sy+h-H],[sx,sy+h-H+4*z],[sx+w,sy-H+4*z]], shade(st.roof,0.6));
+  // etalase kaca besar & pintu di sisi depan
+  const L=(t,v)=>[sx-w+t*w, sy+t*h - v*z];
+  face([L(0.08,4),L(0.52,4),L(0.52,H/z*0.58),L(0.08,H/z*0.58)], open?"#ffe9a8":"#9fc9de");
+  ctx.strokeStyle="#ffffffaa"; ctx.lineWidth=1.2*z; ctx.beginPath(); ctx.moveTo(...L(0.18,H/z*0.5)); ctx.lineTo(...L(0.3,H/z*0.2)); ctx.stroke();
+  face([L(0.62,0),L(0.88,0),L(0.88,H/z*0.62),L(0.62,H/z*0.62)], "#6b4a2b");
+  face([L(0.66,2),L(0.84,2),L(0.84,H/z*0.55),L(0.66,H/z*0.55)], open?"#ffd36b":"#8a6440");
+  // tenda bergaris
+  const aw=H/z*0.64;
+  for(let i=0;i<8;i++){ const t0=i/8, t1=(i+1)/8; face([L(t0,aw),L(t1,aw),[L(t1,aw)[0]-7*z,L(t1,aw)[1]+9*z],[L(t0,aw)[0]-7*z,L(t0,aw)[1]+9*z]], i%2?"#ffffff":st.awning); }
+  // jendela samping
+  const R=(t,v)=>[sx+w-t*w, sy+t*h - v*z];
+  face([R(0.25,H/z*0.35),R(0.6,H/z*0.35),R(0.6,H/z*0.7),R(0.25,H/z*0.7)], "#b7d6e6");
+  // papan nama di atap
+  const by = sy-H-h-6*z; ctx.fillStyle="#3a3a3a"; ctx.fillRect(sx-10*z,by+2*z,2*z,10*z); ctx.fillRect(sx+8*z,by+2*z,2*z,10*z);
+  if(cam.z>0.45 && name){ ctx.font=`800 ${Math.round(10*z)}px Nunito,sans-serif`; ctx.textAlign="center"; const t=name.length>18?name.slice(0,17)+"…":name, tw=ctx.measureText(t).width+12*z;
+    ctx.fillStyle=st.sign; ctx.beginPath(); ctx.roundRect(sx-tw/2, by-12*z, tw, 16*z, 3*z); ctx.fill(); ctx.strokeStyle=mine?"#ffcf3f":"#ffffff66"; ctx.lineWidth=2*z; ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.fillText(t, sx, by); 
+    if(st.decos.includes("neon")){ ctx.shadowColor="#ff5ec4"; ctx.shadowBlur=12*z; ctx.strokeStyle="#ff5ec4"; ctx.lineWidth=1.5*z; ctx.strokeRect(sx-tw/2-2*z, by-14*z, tw+4*z, 20*z); ctx.shadowBlur=0; }
+    if(lvl){ ctx.font=`800 ${Math.round(8.5*z)}px Nunito`; ctx.fillStyle="#2a2118"; ctx.fillText(`${emoji} Lv ${lvl}${open?" · buka":""}`, sx-w*0.45, sy+h*0.9+12*z); } }
+  decos(sx,sy,w,h,H,st.decos);
+}
+function decos(sx,sy,w,h,H,list){
+  const z=cam.z, has=k=>list.includes(k);
+  const at=(t,off)=>[sx-w+t*w-off*z, sy+t*h+off*0.5*z];
+  if(has("pot")){ const [x,y]=at(0.58,7); ctx.fillStyle="#a0522d"; ctx.fillRect(x-3*z,y-6*z,6*z,6*z); ctx.fillStyle="#2e8b57"; ctx.beginPath(); ctx.arc(x,y-9*z,5*z,0,7); ctx.fill(); }
+  if(has("flower")){ for(let i=0;i<4;i++){ const [x,y]=at(0.1+i*0.1,9); ctx.fillStyle="#2e8b57"; ctx.fillRect(x-0.5*z,y-5*z,1*z,5*z); ctx.fillStyle=["#e84393","#fdcb6e","#ff7675","#a29bfe"][i]; ctx.beginPath(); ctx.arc(x,y-6*z,2.4*z,0,7); ctx.fill(); } }
+  if(has("bench")){ const [x,y]=at(0.3,16); ctx.fillStyle="#8b5a2b"; ctx.fillRect(x-9*z,y-6*z,18*z,3*z); ctx.fillRect(x-8*z,y-3*z,2*z,4*z); ctx.fillRect(x+6*z,y-3*z,2*z,4*z); }
+  if(has("flag")){ const x=sx+w*0.8, y=sy-H*0.9; ctx.fillStyle="#555"; ctx.fillRect(x,y-22*z,1.5*z,24*z); ctx.fillStyle="#e74c3c"; ctx.fillRect(x+1.5*z,y-22*z,10*z,4*z); ctx.fillStyle="#fff"; ctx.fillRect(x+1.5*z,y-18*z,10*z,4*z); }
+  if(has("lamp")){ const [x,y]=at(0.95,10); ctx.fillStyle="#333"; ctx.fillRect(x-1*z,y-26*z,2*z,26*z); ctx.fillStyle="#ffcf3f"; ctx.beginPath(); ctx.arc(x,y-27*z,3.5*z,0,7); ctx.fill(); }
+  if(has("cat")){ const [x,y]=at(0.74,10); ctx.fillStyle="#f39c12"; ctx.beginPath(); ctx.ellipse(x,y-3*z,5*z,3*z,0,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(x-5*z,y-6*z,3*z,0,7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x-7*z,y-8*z); ctx.lineTo(x-6.5*z,y-11*z); ctx.lineTo(x-5*z,y-8.5*z); ctx.fill(); }
+  if(has("umbrella")){ const [x,y]=at(0.15,22); ctx.fillStyle="#8b5a2b"; ctx.fillRect(x-0.8*z,y-20*z,1.6*z,20*z); ctx.fillStyle="#e74c3c"; ctx.beginPath(); ctx.moveTo(x-14*z,y-18*z); ctx.quadraticCurveTo(x,y-32*z,x+14*z,y-18*z); ctx.fill(); ctx.fillStyle="#ddd"; ctx.fillRect(x-6*z,y-7*z,12*z,2*z); }
+  if(has("cart")){ const [x,y]=at(0.45,24); ctx.fillStyle="#2980b9"; ctx.fillRect(x-10*z,y-12*z,20*z,9*z); ctx.fillStyle="#333"; ctx.beginPath(); ctx.arc(x-6*z,y-2*z,2.5*z,0,7); ctx.arc(x+6*z,y-2*z,2.5*z,0,7); ctx.fill(); ctx.fillStyle="#fff"; ctx.fillRect(x-10*z,y-15*z,20*z,3*z); }
 }
 function person(sx,sy,z,lk,ph,moving,lbl){
   const k = lk.kid?0.78:1, u = z*k, sw = moving?Math.sin(ph)*3*u:0, hs = lk.hs||"pendek", hair = lk.old?"#cfcfcf":(lk.hair||"#222");
@@ -407,28 +464,45 @@ function bubble(sx,sy,t){ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(sx,sy,1
   ctx.font=`${Math.round(12*cam.z)}px serif`; ctx.textAlign="center"; ctx.fillText(t, sx, sy+4*cam.z); }
 
 function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); if(scene==="town") drawTown(); else drawShop(); }
-function tileColor(x,y){ if(isRoad(x,y)) return "#5b5b58"; if(isSpecial(x,y)) return "#d9c9a3"; return ((x+y)%2)?"#8cc56f":"#86bf69"; }
+function tileColor(x,y){ if(isRoad(x,y)) return "#5b5b58"; if(isPark(x,y)) return ((x+y)%2)?"#7ccc5c":"#74c454"; if(x===GROSIR[0]&&y===GROSIR[1]) return "#d9cfb8"; return ((x+y)%2)?"#8cc56f":"#86bf69"; }
 function drawTown(){
   const night = gameMin<6*60+30||gameMin>18.5*60;
   ctx.fillStyle = "#79b35c"; ctx.fillRect(0,0,innerWidth,innerHeight);
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const s=toScreen(x+0.5,y+0.5); if(s.x<-80||s.x>innerWidth+80||s.y<-80||s.y>innerHeight+80) continue;
-    diamond(s.x,s.y,tileColor(x,y)); if(isRoad(x,y)){ if(x%6===2&&y%6!==2){ctx.fillStyle="#ffffffaa";ctx.fillRect(s.x-1,s.y-1,3,2)} }
-    else if(!isSpecial(x,y)) diamond(s.x,s.y,"#00000000","#00000014",TW/2-3,TH/2-1.5); }
+    diamond(s.x,s.y,tileColor(x,y)); if(isRoad(x,y)){ if((x%6===3)!==(y%6===3) && (x+y)%2===0){ctx.fillStyle="#ffffffaa";ctx.fillRect(s.x-2,s.y-1,4,2)} } }
+  // jalan setapak taman (salib) + air mancur
+  for(let i=22;i<=26;i++){ for(const [x,y] of [[24,i],[i,24]]){ const s=toScreen(x+0.5,y+0.5); diamond(s.x,s.y,"#e6d6b0",null,TW/2-2,TH/2-1); } }
   const objs=[], occupied=new Set();
   const addShop=(p,mine)=>{ if(p.plot<0) return; const g=plotXY(p.plot); occupied.add(p.plot); const b=BIZ.find(z=>z.id===p.biz)||BIZ[0];
-    objs.push({d:g.x+g.y+1, f:()=>{const s=toScreen(g.x+0.5,g.y+0.5); building(s.x,s.y,b.color,26+Math.min(26,(p.lvl||1)*0.9),p.name,b.e,mine,p.lvl,mine&&shopOpen)}}); };
-  others.forEach(o=>addShop(o,false)); addShop(me,true);
-  others.forEach(o=>{ if(o.plot<0||!o.look) return; const g=plotXY(o.plot); objs.push({d:g.x+g.y+1.6, f:()=>{ const s=toScreen(g.x+0.35,g.y+1.15); person(s.x,s.y,cam.z*0.9,Object.assign({},DEFAULT_LOOK,o.look),0,false); }}); });
-  objs.push({d:17.2, f:()=>{const s=toScreen(9,9); box(s.x,s.y-6*cam.z,40,20,70,"#2e7d5f","#f1e6d0","#dccbaa"); label("🏛️ Balai Kota · Season", s.x, s.y-112*cam.z, "#1f5f4a","#fff")}});
-  objs.push({d:19.2, f:()=>{const s=toScreen(GROSIR[0]+0.5,GROSIR[1]+0.5); building(s.x,s.y,"#7a4fb3",30,"🚚 Grosir (kulakan)","",false)}});
+    objs.push({d:g.x+g.y+1, f:()=>{const s=toScreen(g.x+0.5,g.y+0.5); if(s.x<-120||s.x>innerWidth+120||s.y<-140||s.y>innerHeight+80) return; building(s.x,s.y,shopStyle(p),p.name,b.e,mine,p.lvl,mine&&shopOpen)}}); };
+  others.forEach(o=>addShop(o,false)); if(!me.province||me.province===CURRENT_PROV) addShop(me,true);
+  others.forEach(o=>{ if(o.plot<0||!o.look) return; const f=plotFront(o.plot); objs.push({d:f.x+f.y, f:()=>{ const s=toScreen(f.x,f.y); person(s.x,s.y,cam.z*0.9,Object.assign({},DEFAULT_LOOK,o.look),0,false); }}); });
+  // taman: pohon, bangku, air mancur
+  for(const [x,y] of [[22.4,22.4],[26.6,22.4],[22.4,26.6],[26.6,26.6],[23,25.8],[25.9,23]]) objs.push({d:x+y, f:()=>{const s=toScreen(x,y); tree(s.x,s.y)}});
+  objs.push({d:47, f:()=>{ const s=toScreen(24.5,25.9); ctx.fillStyle="#9e9e9e"; ctx.beginPath(); ctx.ellipse(s.x,s.y,22*cam.z,11*cam.z,0,0,7); ctx.fill(); ctx.fillStyle="#6ec6ff"; ctx.beginPath(); ctx.ellipse(s.x,s.y-2*cam.z,17*cam.z,8*cam.z,0,0,7); ctx.fill();
+    const t=performance.now()/200; ctx.fillStyle="#bfe9ff"; for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(s.x+Math.sin(t+i)*4*cam.z, s.y-10*cam.z-Math.abs(Math.cos(t+i))*8*cam.z, 1.8*cam.z,0,7); ctx.fill(); } }});
+  objs.push({d:48.6, f:()=>drawHall()});
+  objs.push({d:GROSIR[0]+GROSIR[1]+1, f:()=>{const s=toScreen(GROSIR[0]+0.5,GROSIR[1]+0.5); building(s.x,s.y,{wall:"#ede7f6",awning:"#7a4fb3",sign:"#4a2c7a",roof:"#5e35b1",decos:["cart","lamp"]},"🚚 Grosir Kampung","",false,0,true,true)}});
   if(me.plot<0) PLOTS.forEach(id=>{ if(occupied.has(id)) return; const g=plotXY(id), s=toScreen(g.x+0.5,g.y+0.5);
-    if(s.x<-60||s.x>innerWidth+60||s.y<-60||s.y>innerHeight+60) return; objs.push({d:g.x+g.y, f:()=>{ diamond(s.x,s.y,"#ffffff2a","#ffffff99",TW/2-4,TH/2-2); if(cam.z>0.9){ctx.font=`800 ${Math.round(8*cam.z)}px Nunito`;ctx.fillStyle="#2a2118";ctx.textAlign="center";ctx.fillText("Dijual",s.x,s.y+3)}}}); });
-  for(let i=3;i<PLOTS.length;i+=9){ const id=PLOTS[i]; if(occupied.has(id)) continue; const g=plotXY(id); objs.push({d:g.x+g.y+0.5, f:()=>{const s=toScreen(g.x+0.5,g.y+0.5); tree(s.x,s.y)}}); }
-  for(let i=0;i<N;i+=6) for(let j=0;j<N;j+=6){ objs.push({d:i+j+3, f:()=>{ const s=toScreen(i+3,j+3); lamp(s.x,s.y,night); }}); }
+    if(s.x<-60||s.x>innerWidth+60||s.y<-60||s.y>innerHeight+60) return; objs.push({d:g.x+g.y, f:()=>{ diamond(s.x,s.y,"#ffffff2a","#ffffffaa",TW/2-6,TH/2-3); if(cam.z>0.8){ctx.font=`800 ${Math.round(8*cam.z)}px Nunito`;ctx.fillStyle="#2a2118";ctx.textAlign="center";ctx.fillText("Dijual",s.x,s.y+3)}}}); });
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ if(isRoad(x,y)||isSpecial(x,y)||PLOTSET.has(y*N+x)) continue; if(((x*7+y*13)%5)!==0) continue;
+    objs.push({d:x+y+0.5, f:()=>{const s=toScreen(x+0.5,y+0.5); if(s.x<-40||s.x>innerWidth+40||s.y<-60||s.y>innerHeight+40) return; tree(s.x,s.y)}}); }
+  for(let i=3;i<N;i+=12) for(let j=3;j<N;j+=12){ objs.push({d:i+j+1, f:()=>{ const s=toScreen(i+1,j+1); lamp(s.x,s.y,night); }}); }
   objs.push({d:avatar.x+avatar.y, f:()=>{const s=toScreen(avatar.x,avatar.y); person(s.x,s.y,cam.z*1.1,myLook(),avatar.ph||0,avatar.moving,me.name?"Kamu":"Tamu")}});
   if(target){ const s=toScreen(target.x,target.y); ctx.strokeStyle="#ffcf3f"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(s.x,s.y,10*cam.z,5*cam.z,0,0,7); ctx.stroke(); }
   objs.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
   weather(); if(night){ ctx.fillStyle="rgba(20,25,70,.28)"; ctx.fillRect(0,0,innerWidth,innerHeight); }
+}
+function drawHall(){
+  const z=cam.z, s=toScreen(24.5,23.6), w=40*z, h=20*z, H=62*z, sx=s.x, sy=s.y;
+  face([[sx-w,sy],[sx,sy+h],[sx,sy+h-H],[sx-w,sy-H]], "#fbf3e2"); face([[sx+w,sy],[sx,sy+h],[sx,sy+h-H],[sx+w,sy-H]], "#e5d6b8");
+  for(let i=0;i<5;i++){ const t=0.12+i*0.19; ctx.fillStyle="#d8c7a3"; const x=sx-w+t*w, y=sy+t*h; ctx.fillRect(x-2*z,y-H+10*z,4*z,H-12*z); }
+  face([[sx,sy-h-H-8*z],[sx+w+6*z,sy-H],[sx,sy+h-H+6*z],[sx-w-6*z,sy-H]], "#1f5f4a");
+  ctx.fillStyle="#2e7d5f"; ctx.beginPath(); ctx.ellipse(sx,sy-H-14*z,16*z,10*z,0,Math.PI,0); ctx.fill(); ctx.fillRect(sx-16*z,sy-H-14*z,32*z,6*z);
+  ctx.fillStyle="#ffcf3f"; ctx.fillRect(sx-0.8*z,sy-H-44*z,1.6*z,20*z); ctx.fillStyle="#e53935"; ctx.fillRect(sx+0.8*z,sy-H-44*z,12*z,4*z); ctx.fillStyle="#fff"; ctx.fillRect(sx+0.8*z,sy-H-40*z,12*z,4*z);
+  ctx.font=`${Math.round(26*z)}px serif`; ctx.textAlign="center"; ctx.fillText(provIcon(CURRENT_PROV), sx, sy-H-18*z);
+  face([[sx-w*0.62,sy+h*0.62],[sx-w*0.38,sy+h*0.38+0.0],[sx-w*0.38,sy+h*0.38-H*0.5],[sx-w*0.62,sy+h*0.62-H*0.5]], "#6b4a2b");
+  label(`Balai Kota ${CURRENT_PROV}`, sx, sy+h+22*z, "#1f5f4a", "#fff");
 }
 function tree(sx,sy){ const z=cam.z; ctx.fillStyle="#6b4a2b"; ctx.fillRect(sx-2*z,sy-14*z,4*z,14*z); ctx.fillStyle="#2f7d3a"; ctx.beginPath(); ctx.arc(sx,sy-20*z,10*z,0,7); ctx.fill(); ctx.fillStyle="#3f9b49"; ctx.beginPath(); ctx.arc(sx-3*z,sy-23*z,6*z,0,7); ctx.fill(); }
 function lamp(sx,sy,on){ const z=cam.z; ctx.fillStyle="#3a3a3a"; ctx.fillRect(sx-1.2*z,sy-34*z,2.4*z,34*z); ctx.fillStyle=on?"#ffe27a":"#cfcfcf"; ctx.beginPath(); ctx.arc(sx,sy-35*z,3.5*z,0,7); ctx.fill();
@@ -441,12 +515,12 @@ function drawShop(){
   ctx.fillStyle="#2a2118"; ctx.fillRect(0,0,innerWidth,innerHeight);
   // dinding belakang (kiri & kanan)
   const z=cam.z, c0=toScreen(0,0), cR=toScreen(RW,0), cL=toScreen(0,RH), WH=90*z;
-  ctx.fillStyle="#f3e3c3"; ctx.beginPath(); ctx.moveTo(c0.x,c0.y); ctx.lineTo(cR.x,cR.y); ctx.lineTo(cR.x,cR.y-WH); ctx.lineTo(c0.x,c0.y-WH); ctx.fill();
-  ctx.fillStyle="#e6d2ad"; ctx.beginPath(); ctx.moveTo(c0.x,c0.y); ctx.lineTo(cL.x,cL.y); ctx.lineTo(cL.x,cL.y-WH); ctx.lineTo(c0.x,c0.y-WH); ctx.fill();
-  ctx.fillStyle=b.color; ctx.beginPath(); ctx.moveTo(c0.x,c0.y-WH); ctx.lineTo(cR.x,cR.y-WH); ctx.lineTo(cR.x,cR.y-WH+10*z); ctx.lineTo(c0.x,c0.y-WH+10*z); ctx.fill();
+  const stl=shopStyle(owner); ctx.fillStyle=stl.wall; ctx.beginPath(); ctx.moveTo(c0.x,c0.y); ctx.lineTo(cR.x,cR.y); ctx.lineTo(cR.x,cR.y-WH); ctx.lineTo(c0.x,c0.y-WH); ctx.fill();
+  ctx.fillStyle=shade(stl.wall,0.9); ctx.beginPath(); ctx.moveTo(c0.x,c0.y); ctx.lineTo(cL.x,cL.y); ctx.lineTo(cL.x,cL.y-WH); ctx.lineTo(c0.x,c0.y-WH); ctx.fill();
+  ctx.fillStyle=stl.awning; ctx.beginPath(); ctx.moveTo(c0.x,c0.y-WH); ctx.lineTo(cR.x,cR.y-WH); ctx.lineTo(cR.x,cR.y-WH+10*z); ctx.lineTo(c0.x,c0.y-WH+10*z); ctx.fill();
   ctx.beginPath(); ctx.moveTo(c0.x,c0.y-WH); ctx.lineTo(cL.x,cL.y-WH); ctx.lineTo(cL.x,cL.y-WH+10*z); ctx.lineTo(c0.x,c0.y-WH+10*z); ctx.fill();
   // papan nama di dinding
-  const sn=toScreen(RW*0.62,0); label(`${b.e} ${owner.name||"Tokoku"}`, sn.x, sn.y-WH*0.62, b.color, "#fff");
+  const sn=toScreen(RW*0.62,0); label(`${b.e} ${owner.name||"Tokoku"}`, sn.x, sn.y-WH*0.62, stl.sign, "#fff");
   // jendela & jam dinding
   const wn=toScreen(0,RH*0.55); ctx.fillStyle=gameMin>18.5*60||gameMin<6.5*60?"#28306b":"#bfe3f5"; ctx.beginPath(); ctx.moveTo(wn.x,wn.y-WH*0.75); ctx.lineTo(wn.x-30*z,wn.y-WH*0.75+15*z); ctx.lineTo(wn.x-30*z,wn.y-WH*0.3+15*z); ctx.lineTo(wn.x,wn.y-WH*0.3); ctx.fill();
   // lantai kayu
@@ -490,12 +564,13 @@ cv.addEventListener("wheel", e=>{ e.preventDefault(); cam.z=clamp(cam.z*(e.delta
 function walkTo(x,y,fn){ follow = scene==="town"; target={x,y}; arriveAction=fn||null; }
 function useTile(x,y){
   if(x<0||y<0||x>=N||y>=N) return false;
-  const id=y*N+x, front=()=>[x+0.5, y+1.3];
-  if((x===HALL[0]&&y===HALL[1])||(x===9&&y===8)) { walkTo(9,10.2,()=>openPanel("pSeason")); return true; }
-  if((x===GROSIR[0]&&y===GROSIR[1])||(x===8&&y===9)) { walkTo(9.6,10.4,()=>openPanel("pGrosir")); return true; }
-  if(id===me.plot){ walkTo(...front(), ()=>enterShop(null)); return true; }
-  const o = others.find(p=>p.plot===id); if(o){ walkTo(...front(), ()=>visitCard(o)); return true; }
-  if(me.plot<0 && PLOTS.includes(id)){ walkTo(...front(), ()=>claimPlot(id)); return true; }
+  const id=y*N+x;
+  if(x>=23&&x<=26&&y>=22&&y<=25) { walkTo(24.5,27.4,()=>openPanel("pSeason")); return true; }
+  if(x===GROSIR[0]&&y===GROSIR[1]) { walkTo(27.4,24.5,()=>openPanel("pGrosir")); return true; }
+  const f=plotFront(id);
+  if(id===me.plot){ walkTo(f.x,f.y, ()=>enterShop(null)); return true; }
+  const o = others.find(p=>p.plot===id); if(o){ walkTo(f.x,f.y, ()=>visitCard(o)); return true; }
+  if(me.plot<0 && PLOTSET.has(id)){ walkTo(f.x,f.y, ()=>claimPlot(id)); return true; }
   return false;
 }
 function tap(sx,sy){
@@ -516,9 +591,9 @@ function ask(html, opts){ return new Promise(res=>{ $("mbox").innerHTML = html +
 function openPanel(id){ document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id===id && !p.classList.contains("on"))); renderPanels(); }
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".panel").classList.remove("on"));
 $("bShop").onclick=()=>{ if(me.plot<0){ toast("Ketuk kavling “Dijual” di kota untuk buka toko"); return; } if(scene==="shop"&&!visiting){ openPanel("pShop"); return; } if(scene==="shop") exitShop(); enterShop(null); };
-$("bGrosir").onclick=()=>{ if(me.plot<0){ toast("Buka toko dulu"); return; } if(scene==="shop") exitShop(); walkTo(9.6,10.4,()=>openPanel("pGrosir")); toast("Jalan ke Grosir…"); };
+$("bGrosir").onclick=()=>{ if(me.plot<0){ toast("Buka toko dulu"); return; } if(scene==="shop") exitShop(); walkTo(27.4,24.5,()=>openPanel("pGrosir")); toast("Jalan ke Grosir…"); };
 $("bBoard").onclick=()=>openPanel("pBoard"); $("bSeason").onclick=()=>openPanel("pSeason"); $("bBiz").onclick=()=>openPanel("pBiz");
-$("bExit").onclick=()=>exitShop(); $("bManage").onclick=()=>openPanel("pShop");
+$("bExit").onclick=()=>exitShop(); $("bDecor").onclick=openDecor; $("bDecor2").onclick=openDecor; $("bManage").onclick=()=>openPanel("pShop");
 $("bServe").onclick=()=>{ if(scene==="shop"&&!visiting) serve(); else enterShop(null); };
 $("price").oninput=e=>{ me.priceP=+e.target.value; renderPanels(); }; $("price").onchange=saveLocal;
 function toggleOpen(){ if(me.plot<0) return; if(gameMin>=20*60){toast("Sudah malam, toko buka lagi besok pagi");return}
@@ -535,7 +610,7 @@ $("bizList").addEventListener("click",e=>{ if(e.target.id==="bOut") logout(); if
 async function claimPlot(id){
   if(sb && !session) return showAuth("daftar", ()=>claimPlot(id));
   $("mbox").innerHTML = `<div class="big">🏪</div><h3>Buka toko di kavling ini</h3>
-    <label class="mut">Nama toko</label><input type="text" id="fName" maxlength="24" placeholder="Warung Bu Rini">
+    <p class="mut">Server: ${provIcon(CURRENT_PROV)} ${esc(CURRENT_PROV)}</p><label class="mut">Nama toko</label><input type="text" id="fName" maxlength="24" placeholder="Warung Bu Rini">
     <label class="mut">Pilih usaha (permanen, tidak bisa diganti)</label><div id="fBiz">${BIZ.map((b,i)=>`<div class="biz ${i===0?"cur":""}" data-b="${b.id}"><span class="e">${b.e}</span><div class="g"><b>${b.n}</b><div class="mut">${b.prods.filter(p=>p.lv===1).map(p=>p.e+" "+p.n).join(" · ")}</div></div></div>`).join("")}</div>
     <div class="opts"><button id="fOk">Buka toko 🎉</button><button class="sec" id="fNo">Nanti dulu</button></div>`;
   $("modal").className="modal on"; let biz="kelontong";
@@ -543,8 +618,9 @@ async function claimPlot(id){
   $("fNo").onclick=()=>$("modal").className="modal";
   $("fOk").onclick=async()=>{ const nm=$("fName").value.trim().slice(0,24); if(nm.length<3){toast("Nama toko minimal 3 huruf");return}
     if(others.some(o=>o.plot===id)){toast("Kavling sudah diambil orang lain");return}
-    const r = await serverCall("create_shop",{p_name:nm, p_plot:id, p_biz:biz, p_ref:session?.user?.user_metadata?.ref||""}); if(!r.ok) return;
-    if(!sb){ Object.assign(me,{name:nm, plot:id, biz, owned:[biz]}); }
+    const r = await serverCall("create_shop",{p_name:nm, p_plot:id, p_biz:biz, p_ref:session?.user?.user_metadata?.ref||"", p_province:CURRENT_PROV}); if(!r.ok) return;
+    if(!sb){ Object.assign(me,{name:nm, plot:id, biz, owned:[biz], province:CURRENT_PROV, code:"KCDEMO1"}); }
+    townPos=plotFront(id);
     $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); if(!me.look) setTimeout(openCharacter, 600); };
 }
 async function visitCard(o){
@@ -567,6 +643,7 @@ $("bLike").onclick=likeVisited;
 
 function renderClock(){ const h=Math.floor(gameMin/60), m=Math.floor(gameMin%60); $("hClock").textContent=`Hari ${me.day} · ${String(h).padStart(2,"0")}.${String(m).padStart(2,"0")}`+(shopOpen?" 🟢":""); }
 function renderHUD(){
+  $("hDia").textContent = me.diamonds;
   drawHudAvatar(); renderMissionBadge();
   $("hName").textContent = me.name||"Tamu"; $("hTitle").textContent = title(me.lvl); $("hLv").textContent=me.lvl; $("hXp").style.width=(100*me.xp/xpNeed(me.lvl))+"%";
   $("hMoney").textContent=rpS(me.money); $("hRating").textContent=me.rating.toFixed(1); $("hFans").textContent=me.fans; $("hViral").textContent=Math.round(me.viral);
@@ -584,12 +661,12 @@ function renderPanels(){
   $("price").value=me.priceP; $("pLbl").textContent=me.priceP+"%";
   $("pHint").textContent = me.priceP>135?"· ⚠️ kemahalan, banyak yang kabur":me.priceP<85?"· murah, laris tapi untung tipis":"· wajar 👍";
   $("todayStat").textContent = `Hari ini: omzet ${rpS(today.income)} · modal ${rpS(today.cost)} · ${today.sold} terjual · ${today.lost} batal`;
-  const all = [...others, {...me, uid:me.uid}].filter(p=>p.plot>=0);
+  const all = [...others, ...((!me.province||me.province===CURRENT_PROV)?[{...me, uid:me.uid}]:[])].filter(p=>p.plot>=0);
   const key = {money:p=>p.money, lvl:p=>p.lvl*1e7+(p.xp||0), fav:p=>(likesCount[p.uid]||0)*10+p.rating}[boardTab];
   const fmt = {money:p=>rpS(p.money), lvl:p=>"Lv "+p.lvl, fav:p=>"👍 "+(likesCount[p.uid]||0)+" · ⭐ "+Number(p.rating).toFixed(1)}[boardTab];
   $("board").innerHTML = all.sort((a,c)=>key(c)-key(a)).slice(0,20).map(p=>`<li>${p.uid===me.uid?"<b>":""}${esc(p.name)} <span class="mut">${esc(title(Number(p.lvl)||1))}</span> — <span class="num">${esc(fmt(p))}</span>${p.uid===me.uid?"</b>":""}</li>`).join("") || `<p class="mut">Belum ada juragan. Jadilah yang pertama!</p>`;
   const lv10 = all.filter(p=>p.lvl>=10).length, money = all.reduce((s,p)=>s+(Number(p.money)||0),0);
-  $("sName").textContent = SEASON.name; $("sLv").textContent=`${lv10} / ${SEASON.targetPlayersLv10}`; $("sLvBar").style.width=Math.min(100,lv10/SEASON.targetPlayersLv10*100)+"%";
+  $("sName").textContent = `${SEASON.name} · ${provIcon(CURRENT_PROV)} ${CURRENT_PROV}`; renderProvPick(); $("sLv").textContent=`${lv10} / ${SEASON.targetPlayersLv10}`; $("sLvBar").style.width=Math.min(100,lv10/SEASON.targetPlayersLv10*100)+"%";
   $("sMoney").textContent=`${rpS(money)} / ${rpS(SEASON.targetMoney)}`; $("sMoneyBar").style.width=Math.min(100,money/SEASON.targetMoney*100)+"%";
   $("sPlayers").textContent=`${all.length} / ${SEASON.capacity}`;
   $("lvInfo").textContent = `Lv ${me.lvl} (${title(me.lvl)}): ${me.xp}/${xpNeed(me.lvl)} XP ke level berikutnya. Level tak terbatas, gelar baru tiap 10 level.`;
@@ -681,6 +758,61 @@ function drawHudAvatar(){ const c=$("hAvatar"); if(!c) return; const g=c.getCont
   withCtx(g,()=>person(c.width/2,92,2.2,myLook(),0,false)); }
 $("bChar").onclick=openCharacter; $("hAvatar").onclick=openCharacter;
 
+// ================= HIAS TOKO =================
+let shopDraft=null;
+function openDecor(){
+  if(me.plot<0){ toast("Buka toko dulu"); return; }
+  shopDraft = JSON.parse(JSON.stringify(shopStyle(me)));
+  $("mbox").innerHTML = `<h3>🎨 Hias tokomu</h3><canvas id="dpv" width="300" height="230" class="dpv"></canvas>
+    <div class="row" style="justify-content:center"><span class="pill">💎 <b id="dDia">${me.diamonds}</b></span><button class="sec" id="dTop">+ Top up</button></div>
+    <div id="dOpts"></div><div class="opts"><button id="dSave">Simpan tampilan toko</button><button class="sec" id="dCancel">Tutup</button></div>`;
+  $("modal").className="modal on"; renderDecor();
+  $("dCancel").onclick=()=>$("modal").className="modal";
+  $("dTop").onclick=()=>{ $("modal").className="modal"; openTopup(); };
+  $("dSave").onclick=async()=>{ if(sb&&session){ const {error}=await sb.rpc("set_shop",{p_shop:shopDraft}); if(error){ toast("Gagal: "+error.message); return; } }
+    me.shop=shopDraft; saveLocal(); $("modal").className="modal"; toast("Tampilan toko disimpan! 🏪✨"); };
+}
+function renderDecor(){
+  const cs=(k,l)=>`<label class="mut">${l}</label><div class="sw">${COLORS[k].map(c=>`<button class="dot ${shopDraft[k]===c?"on":""}" data-ck="${k}" data-cv="${c}" style="background:${c}" aria-label="${l} ${c}"></button>`).join("")}</div>`;
+  $("dOpts").innerHTML = cs("wall","Warna dinding")+cs("awning","Warna tenda")+cs("sign","Warna papan nama")+cs("roof","Warna atap")
+   + `<label class="mut">Dekorasi (beli sekali pakai selamanya)</label>` + DECOS.map(d=>{ const own=d.price===0||me.items.includes(d.id), on=shopDraft.decos.includes(d.id);
+      return `<div class="biz"><span class="e">${d.e}</span><div class="g"><b>${d.n}</b><div class="mut">${d.price?`💎 ${d.price}`:"Gratis"}${own?" · dimiliki":""}</div></div>
+      ${own?`<button class="${on?"":"sec"}" data-eq="${d.id}">${on?"Dipasang ✔":"Pasang"}</button>`:`<button data-buyd="${d.id}" ${me.diamonds<d.price?"disabled":""}>Beli 💎${d.price}</button>`}</div>`; }).join("");
+  $("dOpts").onclick=async e=>{ const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.ck){ shopDraft[b.dataset.ck]=b.dataset.cv; }
+    if(b.dataset.eq){ const k=b.dataset.eq; shopDraft.decos = shopDraft.decos.includes(k) ? shopDraft.decos.filter(x=>x!==k) : [...shopDraft.decos,k]; }
+    if(b.dataset.buyd){ const d=DECOS.find(x=>x.id===b.dataset.buyd); if(me.diamonds<d.price){ openTopup(); return; }
+      if(sb&&session){ const {data,error}=await sb.rpc("buy_item",{p_item:d.id}); if(error){ toast("Gagal: "+error.message); return; } Object.assign(me, fromRow(data)); }
+      else { me.diamonds-=d.price; me.items=[...me.items,d.id]; }
+      shopDraft.decos=[...shopDraft.decos,d.id]; saveLocal(); renderHUD(); toast(`${d.e} ${d.n} dibeli!`); $("dDia").textContent=me.diamonds; }
+    renderDecor(); };
+  const c=$("dpv"), g=c.getContext("2d"); g.clearRect(0,0,c.width,c.height); g.fillStyle="#86bf69"; g.fillRect(0,0,c.width,c.height);
+  const keepZ=cam.z; cam.z=2.1; withCtx(g,()=>building(150,150,shopDraft,me.name||"Tokoku",curBiz().e,true,me.lvl,true)); cam.z=keepZ;
+}
+
+// ================= DIAMOND & TOP UP (Saweria) =================
+const TOPUP_RATE = 10; // 💎 per Rp 1.000
+function openTopup(){
+  const online = !!(sb&&session), code = me.code || "—";
+  $("topBody").innerHTML = `<div class="dia-big">💎 ${me.diamonds}</div>
+    <p class="mut" style="text-align:center">Diamond hanya untuk kosmetik (hias toko & karakter). Tidak menambah uang atau peringkat.</p>
+    <div class="codebox"><div class="mut">Kode akunmu</div><div class="code num" id="myCode">${esc(code)}</div><button class="sec" id="cpCode">📋 Salin kode</button></div>
+    <ol class="steps"><li>Tekan <b>Buka Saweria</b> di bawah.</li><li>Isi nominal, lalu tulis <b>kode akunmu</b> di kolom pesan.</li><li>Bayar (QRIS, e-wallet, dll). Diamond masuk otomatis 1–2 menit.</li></ol>
+    <table class="rate"><tr><th>Saweria</th><th>Diamond</th></tr><tr><td>Rp 10.000</td><td>💎 100</td></tr><tr><td>Rp 25.000</td><td>💎 250</td></tr><tr><td>Rp 50.000</td><td>💎 550 <span class="mut">(+10%)</span></td></tr><tr><td>Rp 100.000</td><td>💎 1.100 <span class="mut">(+10%)</span></td></tr></table>
+    ${online && CFG.SAWERIA_URL ? `<a class="btn" href="${esc(CFG.SAWERIA_URL)}" target="_blank" rel="noopener">💸 Buka Saweria</a><button class="sec" id="cekDia" style="width:100%;margin-top:6px">🔄 Cek saldo diamond</button>`
+      : `<p class="mut">${online?"Halaman Saweria belum diatur admin.":"Top up hanya tersedia di versi online setelah login."}</p>`}`;
+  openPanel("pTopup"); if(!$("pTopup").classList.contains("on")) openPanel("pTopup");
+  $("cpCode").onclick=()=>navigator.clipboard?.writeText(code).then(()=>toast("Kode disalin: "+code)).catch(()=>toast(code));
+  if($("cekDia")) $("cekDia").onclick=async()=>{ const {data}=await sb.from("players").select("*").eq("id",me.uid).maybeSingle(); if(data){ const before=me.diamonds; Object.assign(me,fromRow(data)); renderHUD(); toast(me.diamonds>before?`💎 +${me.diamonds-before} diamond masuk!`:"Belum ada top up baru"); openTopup(); } };
+}
+$("hDiamond").onclick=openTopup;
+
+// ================= SERVER PROVINSI =================
+function renderProvPick(){ $("provSel").innerHTML = provOptions(CURRENT_PROV); }
+$("provGo").onclick=async()=>{ const p=$("provSel").value; if(p===CURRENT_PROV) return;
+  if(me.plot>=0 && (me.province||CURRENT_PROV)!==p){ toast(`Kamu bertamu ke server ${p}. Tokomu tetap di ${me.province||CURRENT_PROV}.`); }
+  setProv(p); others=[]; await refreshWorld(); renderPanels(); toast(`${provIcon(p)} Masuk server ${p}`); };
+
 // ================= TUTORIAL =================
 const TUT = [
   {t:"Selamat datang di Kampung Cuan! 🏘️ Ada dua dunia: KOTA untuk jalan-jalan, kulakan, dan mampir ke tetangga, serta TOKO tempat kamu berjualan. Yuk mulai!", next:true},
@@ -717,7 +849,7 @@ if("serviceWorker" in navigator && location.protocol==="https:") navigator.servi
 // ================= BOOT =================
 $("news").innerHTML = `<b>📰 Kabar kampung hari ini:</b> ${esc(NEWS_TODAY.t)} <span class="mut">· Pembeli spesial hari ini: ${SPECIAL_TODAY.e} ${esc(SPECIAL_TODAY.t)}</span>`;
 setTimeout(()=>$("news").style.display="none", 12000); $("news").onclick=()=>$("news").style.display="none";
-if(me.plot>=0){ const g=plotXY(me.plot); townPos={x:g.x+0.5,y:g.y+1.3}; avatar=townPos; }
+if(me.plot>=0){ townPos=plotFront(me.plot); avatar=townPos; }
 centerOn(avatar.x, avatar.y);
 renderHUD(); renderPanels(); requestAnimationFrame(tick);
 initServer().then(()=>{ if(!(sb && !session)) setTimeout(tutStart, 600); renderPanels(); });
