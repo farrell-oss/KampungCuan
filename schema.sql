@@ -162,3 +162,14 @@ grant execute on function public.create_shop(text,int,text,text), public.submit_
 -- Izin baca untuk pengunjung & pemain (project Supabase baru tidak memberi izin ini otomatis)
 grant usage on schema public to anon, authenticated;
 grant select on public.players, public.likes, public.choices, public.like_counts, public.choice_stats, public.season_stats to anon, authenticated;
+
+-- Karakter custom pemain
+alter table public.players add column if not exists look jsonb;
+create or replace function public.set_look(p_look jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if length(p_look::text) > 600 then raise exception 'Data karakter terlalu besar'; end if;
+  update players set look = p_look where id = auth.uid();
+end $$;
+revoke all on function public.set_look(jsonb) from anon;
+grant execute on function public.set_look(jsonb) to authenticated;

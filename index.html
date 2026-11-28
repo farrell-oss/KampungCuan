@@ -20,7 +20,7 @@
 :root{--green:#1f5f4a;--green2:#2e7d5f;--clay:#c8643b;--banana:#ffcf3f;--paper:#fff8ea;--ink:#2a2118;--mut:#7d6b58;--line:#ecdcc0;--red:#c8423a;--ok:#2e8b57}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fc77a;font:15px/1.4 Nunito,system-ui,sans-serif;color:var(--ink)}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:linear-gradient(#1f5f4aee,#1f5f4acc);color:#fff;z-index:5}
 .hud .logo{font:800 18px 'Baloo 2',sans-serif;margin-right:4px}
 .chip{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px;white-space:nowrap}
@@ -79,33 +79,81 @@ input[type=text]{font:16px Nunito,sans-serif;width:100%;padding:10px;border:2px 
 .exitbtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 100px);z-index:6;background:#2a2118}
 @media(min-width:700px){.exitbtn{top:calc(env(safe-area-inset-top) + 60px)}}
 .clockbig{font:800 15px 'Baloo 2',sans-serif}
+
+/* ===== UI v2: papan catatan bertempel selotip, ala warung ===== */
+body{background:#6fa957}
+.hud{background:none;padding:calc(env(safe-area-inset-top) + 8px) 8px 0;gap:8px;align-items:flex-start;pointer-events:none}
+.hud>*{pointer-events:auto}
+.note{background:#fff8ea;color:var(--ink);border-radius:6px;padding:6px 10px;box-shadow:0 3px 0 #0002,0 6px 14px #0002;position:relative;border:1px solid #e7d6b5}
+.note::before{content:"";position:absolute;top:-7px;left:50%;width:46px;height:14px;transform:translateX(-50%) rotate(-3deg);background:#ffe58acc;box-shadow:0 1px 2px #0001}
+.profile{display:flex;gap:8px;align-items:center;min-width:190px}
+.profile canvas{width:48px;height:48px;border-radius:50%;background:#f1e2c3;border:3px solid #1f5f4a;cursor:pointer;flex:none}
+.pname{font:800 16px 'Baloo 2',sans-serif;line-height:1.1;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptitle{font-size:12px;color:var(--mut)}
+.profile .xp{width:120px;height:7px;background:#eadcc4;margin-top:3px}
+.profile .xp i{background:#2e8b57}
+.stats{margin-left:auto;text-align:right}
+.money{font:800 20px 'Baloo 2',sans-serif;color:#1f5f4a;line-height:1.1}
+.mini{font-size:12px;color:var(--mut);white-space:nowrap}
+.clock{text-align:center}
+.clock .clockbig{font:800 15px 'Baloo 2',sans-serif}
+@media(max-width:560px){.hud{flex-wrap:wrap}.stats{margin-left:0}.clock{flex:1}.profile{flex:1 1 100%}}
+.news{top:calc(env(safe-area-inset-top) + 150px)}
+@media(min-width:700px){.news{top:calc(env(safe-area-inset-top) + 84px)}}
+.dock{gap:4px;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);background:linear-gradient(transparent,#00000033)}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:0;min-width:58px;padding:6px 6px 5px;border-radius:14px;font-size:11px;position:relative;background:#fff8ea;border:2px solid #e7d6b5}
+.dock button .ic{font-size:22px;line-height:1.1}
+.dock .badge{position:absolute;top:-6px;right:-4px;background:#c8423a;color:#fff;font-style:normal;font-size:11px;border-radius:999px;padding:1px 6px;border:2px solid #fff}
+.panel{border-radius:10px;border:1px solid #e7d6b5;bottom:calc(env(safe-area-inset-bottom) + 78px)}
+.panel::before{content:"";position:absolute;top:-7px;left:50%;width:60px;height:14px;transform:translateX(-50%) rotate(2deg);background:#ffe58acc}
+.panel h2{font-size:22px}
+.box{border-radius:10px;border:1px solid #e7d6b5;max-height:90vh;overflow:auto}
+.mission{display:flex;gap:10px;align-items:center;padding:8px;border:2px solid var(--line);border-radius:12px;margin:6px 0;background:#fff}
+.mission .g{flex:1}.mission .bar{margin:4px 0}
+.mission.claimed{opacity:.55}
+.mission.bonus{background:#fff4d6;border-color:#ffcf3f}
+.pv{display:block;margin:4px auto 6px;width:150px;height:150px}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin:3px 0 8px}
+.dot{width:30px;height:30px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #0002}
+.dot.on{box-shadow:0 0 0 3px #2a2118}
+.chipb{padding:6px 10px;font-size:13px;background:#f1e4cc;color:var(--ink)}
+.chipb.on{background:#1f5f4a;color:#fff}
+.shopbar{top:calc(env(safe-area-inset-top) + 150px)}
+.exitbtn{top:calc(env(safe-area-inset-top) + 150px)}
+@media(min-width:700px){.shopbar,.exitbtn{top:calc(env(safe-area-inset-top) + 84px)}}
+.coach{top:calc(env(safe-area-inset-top) + 150px)}
+@media(min-width:700px){.coach{top:calc(env(safe-area-inset-top) + 84px)}}
+#bServe{bottom:calc(env(safe-area-inset-bottom) + 84px)!important}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div class="hud">
-  <span class="logo">🏪 Kampung Cuan</span>
-  <span class="chip" id="hName">Tamu</span>
-  <span class="chip">Lv <b id="hLv">1</b> <span class="xp"><i id="hXp"></i></span></span>
-  <span class="chip gold num" id="hMoney">Rp 0</span>
-  <span class="chip num">⭐ <b id="hRating">3.0</b> ❤️ <b id="hFans">0</b> 🔥 <b id="hViral">0</b></span>
-  <span class="chip clockbig" id="hClock">Hari 1 · 06.00</span>
-  <span class="chip" id="hWeather">☀️</span>
-  <span class="chip" id="hMode">lokal</span>
+  <div class="note profile">
+    <canvas id="hAvatar" width="56" height="56" title="Ubah karakter" role="button" aria-label="Ubah karakter"></canvas>
+    <div class="pinfo"><div class="pname" id="hName">Tamu</div><div class="ptitle"><span id="hTitle">Rintisan</span> · Lv <b id="hLv">1</b></div><div class="xp"><i id="hXp"></i></div></div>
+  </div>
+  <div class="note stats">
+    <div class="money num" id="hMoney">Rp 0</div>
+    <div class="mini">⭐ <b id="hRating">3.0</b> · ❤️ <b id="hFans">0</b> · 🔥 <b id="hViral">0</b></div>
+  </div>
+  <div class="note clock"><div class="clockbig" id="hClock">Hari 1 · 06.00</div><div class="mini"><span id="hWeather">☀️</span> · <span id="hMode">lokal</span></div></div>
 </div>
 <div class="news" id="news"></div>
 <button id="bServe" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:8;font-size:17px;padding:14px 22px;background:#e0662b;box-shadow:0 4px 0 #9a3d14">🛎️ Layani pembeli</button>
 <div class="shopbar" id="shopBar" style="display:none"><button id="bOpen2">🔔 Buka toko</button><button class="sec" id="bManage">⚙️ Kelola</button></div>
 <button id="bExit" class="exitbtn" style="display:none">🚪 Ke kota</button>
 <button id="bLike" class="exitbtn" style="display:none;top:auto;bottom:calc(env(safe-area-inset-bottom) + 130px)">👍 Suka toko ini</button>
-<div class="dock">
-  <button id="bShop">🏪 Tokoku</button>
-  <button id="bGrosir">🚚 Grosir</button>
-  <button id="bBoard">🏆 Peringkat</button>
-  <button id="bSeason">🎯 Season</button>
-  <button id="bBiz">📈 Usahaku</button>
-  <button id="bInstall" style="display:none">📲 Pasang</button>
-</div>
+<nav class="dock" aria-label="Menu utama">
+  <button id="bShop"><span class="ic">🏪</span><span>Tokoku</span></button>
+  <button id="bGrosir"><span class="ic">🚚</span><span>Grosir</span></button>
+  <button id="bMission"><span class="ic">📋</span><span>Misi</span><i class="badge" id="mBadge" style="display:none">0</i></button>
+  <button id="bChar"><span class="ic">🧑‍🎨</span><span>Karakter</span></button>
+  <button id="bBoard"><span class="ic">🏆</span><span>Peringkat</span></button>
+  <button id="bSeason"><span class="ic">🎯</span><span>Season</span></button>
+  <button id="bBiz"><span class="ic">📈</span><span>Usahaku</span></button>
+  <button id="bInstall" style="display:none"><span class="ic">📲</span><span>Pasang</span></button>
+</nav>
 
 <div class="panel" id="pShop">
   <h2><span id="shopTitle">Tokoku</span><button class="sec" data-close>✕</button></h2>
@@ -122,6 +170,11 @@ input[type=text]{font:16px Nunito,sans-serif;width:100%;padding:10px;border:2px 
 <div class="panel" id="pGrosir">
   <h2>🚚 Grosir Kampung<button class="sec" data-close>✕</button></h2>
   <div id="grosirList"></div>
+</div>
+
+<div class="panel" id="pMission">
+  <h2>📋 Misi harian<button class="sec" data-close>✕</button></h2>
+  <div id="missionList"></div>
 </div>
 
 <div class="panel" id="pBoard">

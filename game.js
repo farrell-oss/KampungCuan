@@ -82,7 +82,7 @@ const HALL = [8,8], GROSIR = [9,9];
 const isSpecial = (x,y) => (x===HALL[0]&&y===HALL[1]) || (x===GROSIR[0]&&y===GROSIR[1]) || (x===9&&y===8) || (x===8&&y===9);
 const PLOTS = [];
 for (let y=0;y<N;y++) for (let x=0;x<N;x++) if(!isRoad(x,y)&&!isSpecial(x,y)) PLOTS.push(y*N+x);
-const cv = $("cv"), ctx = cv.getContext("2d");
+const cv = $("cv"); let ctx = cv.getContext("2d");
 let cam = {x:0, y:0, z:1}, DPR = 1, follow = true;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;}
 addEventListener("resize", resize); resize();
@@ -172,10 +172,10 @@ function showAuth(mode, then){
   };
 }
 async function logout(){ if(!sb) return; await sb.auth.signOut(); session=null; location.reload(); }
-const fromRow = r => ({name:r.name, plot:r.plot, biz:r.biz, owned:r.owned||[r.biz], lvl:r.lvl, xp:r.xp, money:Number(r.money), rating:Number(r.rating), fans:r.fans, viral:Number(r.viral), day:r.day});
+const fromRow = r => ({look:r.look||null, name:r.name, plot:r.plot, biz:r.biz, owned:r.owned||[r.biz], lvl:r.lvl, xp:r.xp, money:Number(r.money), rating:Number(r.rating), fans:r.fans, viral:Number(r.viral), day:r.day});
 async function refreshWorld(){
   if(!sb) return;
-  const [p,l] = await Promise.all([sb.from("players").select("id,name,plot,biz,lvl,xp,money,rating,fans,province").limit(1000), sb.from("like_counts").select("*")]);
+  const [p,l] = await Promise.all([sb.from("players").select("id,name,plot,biz,lvl,xp,money,rating,fans,province,look").limit(1000), sb.from("like_counts").select("*")]);
   if(p.data) others = p.data.filter(r=>r.id!==me.uid).map(r=>({uid:r.id, ...fromRow(r)}));
   if(l.data){likesCount={}; l.data.forEach(r=>likesCount[r.target]=r.likes)}
   renderPanels();
@@ -199,17 +199,19 @@ function setStock(id,v){me.stock[me.biz+":"+id]=Math.max(0,v)}
 function prodsNow(){return curBiz().prods.filter(p=>p.lv<=me.lvl)}
 function totalStock(){return prodsNow().reduce((s,p)=>s+stockOf(p.id),0)}
 function price(p){return Math.round(p.base*me.priceP/100/100)*100}
+function daily(){ const d=todayStr(); if(!me.daily||me.daily.date!==d) me.daily={date:d, served:0, sold:0, income:0, special:0, restock:0, visits:0, claimed:[]}; return me.daily; }
+function dAdd(k,n){ daily()[k]+=n; renderMissionBadge(); }
 function buyStock(pid, n){
   const p = curBiz().prods.find(x=>x.id===pid), c = p.buy*(NEWS_TODAY.cost||1)*n;
   if(me.money < c){toast("Uang kurang untuk kulakan");return}
-  me.money -= c; today.cost += c; setStock(pid, stockOf(pid)+n); toast(`📦 ${n} ${p.n} masuk ke rak tokomu`); renderPanels(); renderHUD(); saveLocal();
+  me.money -= c; today.cost += c; setStock(pid, stockOf(pid)+n); dAdd("restock",n); toast(`📦 ${n} ${p.n} masuk ke rak tokomu`); renderPanels(); renderHUD(); saveLocal();
 }
 function sell(w){ // pembeli w dilayani di kasir
   const p = w.want, ratio = me.priceP/100, sens = NEWS_TODAY.sens||1;
   if(stockOf(p.id)<=0){ today.lost++; return "😞"; }
   const chance = clamp(1.35 - 0.55*ratio*sens, 0.05, 0.97);
   if(Math.random() < chance){ const s = Math.min(w.qty, stockOf(p.id)); setStock(p.id, stockOf(p.id)-s);
-    const pr = price(p); today.income+=s*pr; me.money+=s*pr; today.sold+=s; today.served++;
+    const pr = price(p); today.income+=s*pr; me.money+=s*pr; today.sold+=s; today.served++; dAdd("served",1); dAdd("sold",s); dAdd("income",s*pr);
     gainXp(2 + Math.max(0,(pr-p.buy))/p.base*2*s); if(ratio<=1.15 && Math.random()<0.05) me.rating=clamp(me.rating+0.02,1,5); return "💰"; }
   today.lost++; if(ratio>1.35) me.rating=clamp(me.rating-0.015,1,5); return "💸";
 }
@@ -223,7 +225,7 @@ async function special(){
   if(fx.money){ me.money+=fx.money; today.income+=fx.money; }
   me.rating=clamp(me.rating+(fx.rating||0),1,5); me.fans=Math.max(0,me.fans+(fx.fans||0)); me.viral=clamp(me.viral+(fx.viral||0),0,100);
   if(fx.xp) gainXp(fx.xp); if(fx.msg) toast(fx.msg);
-  today.specialDone++; if(c===SPECIAL_TODAY) logChoice(c.k, k);
+  today.specialDone++; dAdd("special",1); if(c===SPECIAL_TODAY) logChoice(c.k, k);
   paused = false; renderHUD(); renderPanels();
 }
 async function logChoice(k, idx){ if(sb&&session) try{ await sb.rpc("log_choice",{p_day:todayStr(), p_key:k, p_choice:idx}); }catch(e){} }
@@ -376,21 +378,30 @@ function building(sx,sy,color,hgt,name,emoji,mine,lvl,open){
     if(lvl){ ctx.font=`700 ${Math.round(9*z)}px Nunito`; ctx.fillStyle="#2a2118"; ctx.textAlign="center"; ctx.fillText(`${emoji} Lv ${lvl}${open?" · buka":""}`, sx, sy+(h+12)*z); } }
 }
 function person(sx,sy,z,lk,ph,moving,lbl){
-  const k = lk.kid?0.78:1, u = z*k, sw = moving?Math.sin(ph)*3*u:0;
+  const k = lk.kid?0.78:1, u = z*k, sw = moving?Math.sin(ph)*3*u:0, hs = lk.hs||"pendek", hair = lk.old?"#cfcfcf":(lk.hair||"#222");
   ctx.fillStyle="#0003"; ctx.beginPath(); ctx.ellipse(sx,sy+1,7*u,3*u,0,0,7); ctx.fill();
+  if(hs==="panjang"&&!lk.hijab){ ctx.fillStyle=hair; ctx.beginPath(); ctx.roundRect(sx-7*u,sy-32*u,14*u,16*u,4*u); ctx.fill(); }
   ctx.fillStyle=lk.pants; ctx.fillRect(sx-4*u+sw*0.3,sy-10*u,3*u,10*u); ctx.fillRect(sx+1*u-sw*0.3,sy-10*u,3*u,10*u);
-  ctx.fillStyle="#222"; ctx.fillRect(sx-4.5*u+sw*0.3,sy-1.5*u,4*u,2*u); ctx.fillRect(sx+0.5*u-sw*0.3,sy-1.5*u,4*u,2*u);
+  ctx.fillStyle=lk.shoes||"#222"; ctx.fillRect(sx-4.5*u+sw*0.3,sy-1.5*u,4*u,2*u); ctx.fillRect(sx+0.5*u-sw*0.3,sy-1.5*u,4*u,2*u);
   ctx.fillStyle=lk.shirt; ctx.beginPath(); ctx.roundRect(sx-6*u,sy-22*u,12*u,13*u,3*u); ctx.fill();
   ctx.fillStyle=lk.skin; ctx.fillRect(sx-8*u,sy-20*u-sw*0.2,2.5*u,9*u); ctx.fillRect(sx+5.5*u,sy-20*u+sw*0.2,2.5*u,9*u);
   if(lk.apron){ ctx.fillStyle=lk.apron; ctx.fillRect(sx-4.5*u,sy-18*u,9*u,9*u); }
   if(lk.hijab){ ctx.fillStyle=lk.hijab; ctx.beginPath(); ctx.arc(sx,sy-28*u,7.5*u,0,7); ctx.fill(); ctx.beginPath(); ctx.moveTo(sx-7.5*u,sy-27*u); ctx.lineTo(sx+7.5*u,sy-27*u); ctx.lineTo(sx+6*u,sy-19*u); ctx.lineTo(sx-6*u,sy-19*u); ctx.fill();
     ctx.fillStyle=lk.skin; ctx.beginPath(); ctx.arc(sx,sy-27.5*u,4.6*u,0,7); ctx.fill(); }
-  else { ctx.fillStyle=lk.skin; ctx.beginPath(); ctx.arc(sx,sy-28*u,6*u,0,7); ctx.fill(); ctx.fillStyle=lk.old?"#cfcfcf":lk.hair; ctx.beginPath(); ctx.arc(sx,sy-29.5*u,6.2*u,Math.PI*1.05,Math.PI*1.95); ctx.fill(); ctx.fillRect(sx-6.2*u,sy-31*u,12.4*u,2.5*u); }
-  if(lk.cap){ ctx.fillStyle=lk.cap; ctx.fillRect(sx-6.5*u,sy-35*u,13*u,4*u); ctx.fillRect(sx-1*u,sy-32*u,9*u,2*u); }
+  else { ctx.fillStyle=lk.skin; ctx.beginPath(); ctx.arc(sx,sy-28*u,6*u,0,7); ctx.fill(); ctx.fillStyle=hair;
+    if(hs==="pendek"||hs==="panjang"){ ctx.beginPath(); ctx.arc(sx,sy-29.5*u,6.2*u,Math.PI*1.05,Math.PI*1.95); ctx.fill(); ctx.fillRect(sx-6.2*u,sy-31*u,12.4*u,2.5*u); }
+    if(hs==="jabrik"){ ctx.beginPath(); ctx.moveTo(sx-6.5*u,sy-29*u); for(let i=0;i<6;i++){ ctx.lineTo(sx-6.5*u+i*2.6*u+1.3*u,sy-38*u); ctx.lineTo(sx-6.5*u+(i+1)*2.6*u,sy-31*u); } ctx.closePath(); ctx.fill(); }
+    if(hs==="kuncir"){ ctx.beginPath(); ctx.arc(sx,sy-29.5*u,6.2*u,Math.PI*1.05,Math.PI*1.95); ctx.fill(); ctx.fillRect(sx-6.2*u,sy-31*u,12.4*u,2.5*u); ctx.beginPath(); ctx.arc(sx+6.5*u,sy-31*u,3*u,0,7); ctx.fill(); }
+    if(hs==="botak"){ ctx.fillStyle="#ffffff44"; ctx.beginPath(); ctx.arc(sx-2*u,sy-31*u,2*u,0,7); ctx.fill(); } }
+  if(lk.peci){ ctx.fillStyle="#1b1b1b"; ctx.fillRect(sx-6*u,sy-37*u,12*u,5.5*u); }
+  else if(lk.cap){ ctx.fillStyle=lk.cap; ctx.fillRect(sx-6.5*u,sy-35*u,13*u,4*u); ctx.fillRect(sx-1*u,sy-32*u,9*u,2*u); }
   ctx.fillStyle="#222"; ctx.fillRect(sx-2.6*u,sy-28.5*u,1.4*u,1.6*u); ctx.fillRect(sx+1.2*u,sy-28.5*u,1.4*u,1.6*u);
-  if(lbl){ ctx.font=`800 ${Math.round(9*z)}px Nunito`; ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.strokeStyle="#0009"; ctx.lineWidth=3; ctx.strokeText(lbl,sx,sy-40*u); ctx.fillText(lbl,sx,sy-40*u); }
+  if(lk.glasses){ ctx.strokeStyle="#222"; ctx.lineWidth=0.8*u; ctx.strokeRect(sx-3.6*u,sy-29.4*u,3.2*u,2.8*u); ctx.strokeRect(sx+0.4*u,sy-29.4*u,3.2*u,2.8*u); }
+  if(lk.smile!==false){ ctx.strokeStyle="#7a3b2e"; ctx.lineWidth=0.8*u; ctx.beginPath(); ctx.arc(sx,sy-25.6*u,1.6*u,0.2,Math.PI-0.2); ctx.stroke(); }
+  if(lbl){ ctx.font=`800 ${Math.round(9*z)}px Nunito`; ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.strokeStyle="#0009"; ctx.lineWidth=3; ctx.strokeText(lbl,sx,sy-42*u); ctx.fillText(lbl,sx,sy-42*u); }
 }
-const ME_LOOK = {skin:"#e0ac69", hair:"#1b1b1b", shirt:"#1f5f4a", pants:"#2c3e50", apron:"#ffcf3f", cap:"#c8643b"};
+const DEFAULT_LOOK = {skin:"#e0ac69", hs:"pendek", hair:"#1b1b1b", shirt:"#1f5f4a", pants:"#2c3e50", apron:"#ffcf3f", cap:"#c8643b", hijab:null, glasses:false, peci:false, shoes:"#222"};
+const myLook = () => Object.assign({}, DEFAULT_LOOK, me.look||{});
 function bubble(sx,sy,t){ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(sx,sy,10*cam.z,0,7); ctx.fill(); ctx.beginPath(); ctx.moveTo(sx-4*cam.z,sy+8*cam.z); ctx.lineTo(sx,sy+14*cam.z); ctx.lineTo(sx+3*cam.z,sy+8*cam.z); ctx.fill();
   ctx.font=`${Math.round(12*cam.z)}px serif`; ctx.textAlign="center"; ctx.fillText(t, sx, sy+4*cam.z); }
 
@@ -406,13 +417,14 @@ function drawTown(){
   const addShop=(p,mine)=>{ if(p.plot<0) return; const g=plotXY(p.plot); occupied.add(p.plot); const b=BIZ.find(z=>z.id===p.biz)||BIZ[0];
     objs.push({d:g.x+g.y+1, f:()=>{const s=toScreen(g.x+0.5,g.y+0.5); building(s.x,s.y,b.color,26+Math.min(26,(p.lvl||1)*0.9),p.name,b.e,mine,p.lvl,mine&&shopOpen)}}); };
   others.forEach(o=>addShop(o,false)); addShop(me,true);
+  others.forEach(o=>{ if(o.plot<0||!o.look) return; const g=plotXY(o.plot); objs.push({d:g.x+g.y+1.6, f:()=>{ const s=toScreen(g.x+0.35,g.y+1.15); person(s.x,s.y,cam.z*0.9,Object.assign({},DEFAULT_LOOK,o.look),0,false); }}); });
   objs.push({d:17.2, f:()=>{const s=toScreen(9,9); box(s.x,s.y-6*cam.z,40,20,70,"#2e7d5f","#f1e6d0","#dccbaa"); label("🏛️ Balai Kota · Season", s.x, s.y-112*cam.z, "#1f5f4a","#fff")}});
   objs.push({d:19.2, f:()=>{const s=toScreen(GROSIR[0]+0.5,GROSIR[1]+0.5); building(s.x,s.y,"#7a4fb3",30,"🚚 Grosir (kulakan)","",false)}});
   if(me.plot<0) PLOTS.forEach(id=>{ if(occupied.has(id)) return; const g=plotXY(id), s=toScreen(g.x+0.5,g.y+0.5);
     if(s.x<-60||s.x>innerWidth+60||s.y<-60||s.y>innerHeight+60) return; objs.push({d:g.x+g.y, f:()=>{ diamond(s.x,s.y,"#ffffff2a","#ffffff99",TW/2-4,TH/2-2); if(cam.z>0.9){ctx.font=`800 ${Math.round(8*cam.z)}px Nunito`;ctx.fillStyle="#2a2118";ctx.textAlign="center";ctx.fillText("Dijual",s.x,s.y+3)}}}); });
   for(let i=3;i<PLOTS.length;i+=9){ const id=PLOTS[i]; if(occupied.has(id)) continue; const g=plotXY(id); objs.push({d:g.x+g.y+0.5, f:()=>{const s=toScreen(g.x+0.5,g.y+0.5); tree(s.x,s.y)}}); }
   for(let i=0;i<N;i+=6) for(let j=0;j<N;j+=6){ objs.push({d:i+j+3, f:()=>{ const s=toScreen(i+3,j+3); lamp(s.x,s.y,night); }}); }
-  objs.push({d:avatar.x+avatar.y, f:()=>{const s=toScreen(avatar.x,avatar.y); person(s.x,s.y,cam.z*1.1,ME_LOOK,avatar.ph||0,avatar.moving,me.name?"Kamu":"Tamu")}});
+  objs.push({d:avatar.x+avatar.y, f:()=>{const s=toScreen(avatar.x,avatar.y); person(s.x,s.y,cam.z*1.1,myLook(),avatar.ph||0,avatar.moving,me.name?"Kamu":"Tamu")}});
   if(target){ const s=toScreen(target.x,target.y); ctx.strokeStyle="#ffcf3f"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(s.x,s.y,10*cam.z,5*cam.z,0,0,7); ctx.stroke(); }
   objs.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
   weather(); if(night){ ctx.fillStyle="rgba(20,25,70,.28)"; ctx.fillRect(0,0,innerWidth,innerHeight); }
@@ -455,7 +467,8 @@ function drawShop(){
   walkers.forEach(w=>{ if(visiting) return; objs.push({d:w.x+w.y, f:()=>{ const s=toScreen(w.x,w.y); person(s.x,s.y,z,w.look,w.ph,w.moving);
     if(w.state==="queue"){ const f=clamp(w.patience/patienceMax(),0,1); ctx.fillStyle="#0006"; ctx.fillRect(s.x-10*z,s.y-46*z,20*z,4*z); ctx.fillStyle=f>0.5?"#2ecc71":f>0.25?"#f1c40f":"#e74c3c"; ctx.fillRect(s.x-10*z,s.y-46*z,20*f*z,4*z); bubble(s.x+13*z,s.y-56*z,w.want.e); }
     else if(w.bubble) bubble(s.x+13*z,s.y-50*z,w.bubble); }}); });
-  objs.push({d:avatar.x+avatar.y, f:()=>{ const s=toScreen(avatar.x,avatar.y); person(s.x,s.y,z*1.1,ME_LOOK,avatar.ph||0,avatar.moving,visiting?"Kamu (tamu)":"Kamu"); }});
+  objs.push({d:avatar.x+avatar.y, f:()=>{ const s=toScreen(avatar.x,avatar.y); person(s.x,s.y,z*1.1,myLook(),avatar.ph||0,avatar.moving,visiting?"Kamu (tamu)":"Kamu"); }});
+  if(visiting){ objs.push({d:BEHIND.x+BEHIND.y, f:()=>{ const s=toScreen(BEHIND.x,BEHIND.y); person(s.x,s.y,z*1.1,Object.assign({},DEFAULT_LOOK,visiting.look||{}),0,false,"Pemilik"); }}); }
   if(visiting) for(let i=0;i<3;i++){ const lk={skin:SKIN[i],hair:HAIR[i],shirt:SHIRT[i+2],pants:PANTS[i]}; const p={x:2.6+i*0.8,y:4.2}; objs.push({d:p.x+p.y, f:()=>{const s=toScreen(p.x,p.y); person(s.x,s.y,z,lk,0,false)}}); }
   objs.sort((a,c)=>a.d-c.d).forEach(o=>o.f());
   label("🚪 Keluar ke kota", d.x, d.y+20*z, "#2a2118", "#fff");
@@ -531,7 +544,7 @@ async function claimPlot(id){
     if(others.some(o=>o.plot===id)){toast("Kavling sudah diambil orang lain");return}
     const r = await serverCall("create_shop",{p_name:nm, p_plot:id, p_biz:biz, p_ref:session?.user?.user_metadata?.ref||""}); if(!r.ok) return;
     if(!sb){ Object.assign(me,{name:nm, plot:id, biz, owned:[biz]}); }
-    $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); };
+    $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); if(!me.look) setTimeout(openCharacter, 600); };
 }
 async function visitCard(o){
   const b = BIZ.find(x=>x.id===o.biz)||BIZ[0]; const lk = likesCount[o.uid]||0;
@@ -539,7 +552,7 @@ async function visitCard(o){
     <div class="stat"><span>Kekayaan</span><b class="num">${esc(rpS(Number(o.money)||0))}</b></div>
     <div class="stat"><span>Rating</span><b>⭐ ${Number(o.rating||0).toFixed(1)}</b></div><div class="stat"><span>Disukai</span><b>👍 ${lk}</b></div>`,
     [{l:"🚪 Masuk untuk mampir"},{l:"Tutup",sec:true}]);
-  if(i===0) enterShop(o);
+  if(i===0){ enterShop(o); dAdd("visits",1); }
 }
 async function likeVisited(){
   const o=visiting; if(!o) return;
@@ -553,7 +566,8 @@ $("bLike").onclick=likeVisited;
 
 function renderClock(){ const h=Math.floor(gameMin/60), m=Math.floor(gameMin%60); $("hClock").textContent=`Hari ${me.day} · ${String(h).padStart(2,"0")}.${String(m).padStart(2,"0")}`+(shopOpen?" 🟢":""); }
 function renderHUD(){
-  $("hName").textContent = (me.name||"Tamu")+" · "+title(me.lvl); $("hLv").textContent=me.lvl; $("hXp").style.width=(100*me.xp/xpNeed(me.lvl))+"%";
+  drawHudAvatar(); renderMissionBadge();
+  $("hName").textContent = me.name||"Tamu"; $("hTitle").textContent = title(me.lvl); $("hLv").textContent=me.lvl; $("hXp").style.width=(100*me.xp/xpNeed(me.lvl))+"%";
   $("hMoney").textContent=rpS(me.money); $("hRating").textContent=me.rating.toFixed(1); $("hFans").textContent=me.fans; $("hViral").textContent=Math.round(me.viral);
   $("hWeather").textContent = NEWS_TODAY.rain ? "🌧️ Hujan" : "☀️ Cerah";
 }
@@ -584,6 +598,87 @@ function renderPanels(){
     + cb.prods.map(p=>`<div class="biz ${p.lv>me.lvl?"lock":""}"><span class="e">${p.e}</span><div class="g"><b>${p.n}</b><div class="mut">harga pasar ${rp(p.base)}</div></div>${p.lv>me.lvl?`<span class="mut">🔒 Lv ${p.lv}</span>`:"<b>✔</b>"}</div>`).join("")
     + UPGRADES.filter(u=>!u.t.startsWith("Produk")).map(u=>`<div class="biz ${u.lv>me.lvl?"lock":""}"><span class="e">⬆️</span><div class="g"><b>${u.t}</b></div>${u.lv>me.lvl?`<span class="mut">🔒 Lv ${u.lv}</span>`:"<b>✔</b>"}</div>`).join("");
 }
+
+// ================= MISI HARIAN =================
+const MISSION_POOL = [
+  {k:"served", t:n=>`Layani ${n} pembeli`, base:12},
+  {k:"sold", t:n=>`Jual ${n} barang`, base:25},
+  {k:"income", t:n=>`Raih omzet ${rpS(n)}`, base:0},
+  {k:"special", t:n=>`Hadapi ${n} pembeli spesial`, base:2},
+  {k:"restock", t:n=>`Kulakan ${n} barang di Grosir`, base:40},
+  {k:"visits", t:n=>`Mampir ke ${n} toko tetangga`, base:2},
+];
+function missionsToday(){
+  const sd = seedOf(todayStr()+"m"), pool=[...MISSION_POOL], out=[];
+  for(let i=0;i<3;i++){ const m = pool.splice((sd>>>(i*4))%pool.length,1)[0];
+    const sc = 1 + Math.min(4, (me.lvl-1)/8);
+    const n = m.k==="income" ? Math.round(prodsNow()[0].base*40*sc/1000)*1000 : m.k==="visits"||m.k==="special" ? m.base : Math.round(m.base*sc);
+    out.push({...m, n, reward: 15000 + i*10000, xp: 40 + i*20}); }
+  return out;
+}
+function renderMissions(){
+  const d = daily(), ms = missionsToday();
+  $("missionList").innerHTML = ms.map((m,i)=>{ const p=Math.min(m.n,d[m.k]), done=p>=m.n, cl=d.claimed.includes(i);
+    return `<div class="mission ${cl?"claimed":""}"><div class="g"><b>${esc(m.t(m.n))}</b><div class="bar"><i style="width:${p/m.n*100}%"></i></div><div class="mut num">${m.k==="income"?rpS(p)+" / "+rpS(m.n):p+" / "+m.n} · hadiah ${rpS(m.reward)} + ${m.xp} XP</div></div>
+      ${cl?"<b>✔ Diambil</b>":`<button data-claim="${i}" ${done?"":"disabled"}>${done?"Ambil":"Belum"}</button>`}</div>`; }).join("")
+    + `<div class="mission bonus ${d.claimed.includes(9)?"claimed":""}"><div class="g"><b>🎁 Bonus: selesaikan ketiga misi</b><div class="mut">Hadiah Rp 50.000 + 100 XP</div></div>${d.claimed.includes(9)?"<b>✔ Diambil</b>":`<button data-claim="9" ${[0,1,2].every(i=>d.claimed.includes(i))?"":"disabled"}>Ambil</button>`}</div>
+    <p class="mut">Misi baru setiap hari jam 00.00 WIB, sama untuk semua juragan.</p>`;
+}
+function renderMissionBadge(){ const d=daily(), ms=missionsToday(); const ready = ms.filter((m,i)=>d[m.k]>=m.n && !d.claimed.includes(i)).length + ([0,1,2].every(i=>d.claimed.includes(i))&&!d.claimed.includes(9)?1:0);
+  const b=$("mBadge"); b.textContent=ready; b.style.display=ready?"":"none"; }
+$("missionList").onclick=e=>{ const b=e.target.closest("button[data-claim]"); if(!b) return; const i=+b.dataset.claim, d=daily(); if(d.claimed.includes(i)) return;
+  const reward = i===9 ? {reward:50000, xp:100} : missionsToday()[i];
+  d.claimed.push(i); me.money+=reward.reward; today.income+=reward.reward; gainXp(reward.xp); saveLocal();
+  toast(`🎉 Misi selesai! +${rpS(reward.reward)} +${reward.xp} XP`); renderMissions(); renderMissionBadge(); renderHUD(); };
+$("bMission").onclick=()=>{ renderMissions(); openPanel("pMission"); };
+
+// ================= KARAKTER =================
+const OPT = {
+  skin:["#ffdbac","#f1c27d","#e0ac69","#c68642","#8d5524"],
+  hs:[["pendek","Pendek"],["panjang","Panjang"],["jabrik","Jabrik"],["kuncir","Kuncir"],["botak","Botak"]],
+  hair:["#1b1b1b","#4a2f1d","#6b4a2b","#b5651d","#d4a017","#9a9a9a","#7b2cbf","#e84393"],
+  shirt:["#1f5f4a","#e74c3c","#3498db","#27ae60","#f39c12","#9b59b6","#e84393","#2d3436","#fdcb6e","#ffffff"],
+  pants:["#2c3e50","#34495e","#1e3799","#6d4c41","#7f8c8d","#2d3436"],
+  apron:[null,"#ffcf3f","#ffffff","#c8643b","#3498db","#e84393"],
+  head:[["none","Tanpa"],["cap","Topi"],["peci","Peci"],["hijab","Hijab"]],
+  capc:["#c8643b","#e74c3c","#3498db","#27ae60","#2d3436","#ffcf3f"],
+  hijab:["#e84393","#74b9ff","#a29bfe","#55efc4","#fab1a0","#2d3436","#ffffff"],
+};
+let draft = null;
+function openCharacter(){
+  draft = myLook();
+  $("mbox").innerHTML = `<h3>🧑‍🎨 Buat karaktermu</h3><canvas id="pv" width="200" height="200" class="pv"></canvas><div id="cOpts"></div>
+    <div class="opts"><button id="cSave">Simpan karakter</button><button class="sec" id="cRand">🎲 Acak</button><button class="sec" id="cCancel">Batal</button></div>`;
+  $("modal").className="modal on"; renderCharOpts(); drawPreview();
+  $("cCancel").onclick=()=>{ $("modal").className="modal"; };
+  $("cRand").onclick=()=>{ draft={...draft, skin:pick(OPT.skin), hs:pick(OPT.hs)[0], hair:pick(OPT.hair), shirt:pick(OPT.shirt), pants:pick(OPT.pants), apron:pick(OPT.apron), glasses:Math.random()<0.3};
+    const h=pick(OPT.head)[0]; draft.cap=h==="cap"?pick(OPT.capc):null; draft.peci=h==="peci"; draft.hijab=h==="hijab"?pick(OPT.hijab):null; renderCharOpts(); drawPreview(); };
+  $("cSave").onclick=async()=>{ me.look = draft; saveLocal(); if(sb&&session){ const {error}=await sb.rpc("set_look",{p_look:draft}); if(error) toast("Gagal simpan ke server: "+error.message); }
+    $("modal").className="modal"; drawHudAvatar(); toast("Karakter disimpan! 🎉"); };
+}
+function sw(key, vals){ return `<div class="sw">${vals.map(v=>`<button class="dot ${draft[key]===v?"on":""}" data-k="${key}" data-v="${v??""}" style="background:${v||"repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)"}" aria-label="${key} ${v||"tanpa"}"></button>`).join("")}</div>`; }
+function renderCharOpts(){
+  const head = draft.hijab?"hijab":draft.peci?"peci":draft.cap?"cap":"none";
+  $("cOpts").innerHTML = `<label class="mut">Warna kulit</label>${sw("skin",OPT.skin)}
+    <label class="mut">Gaya rambut</label><div class="sw">${OPT.hs.map(([v,l])=>`<button class="chipb ${draft.hs===v?"on":""}" data-k="hs" data-v="${v}">${l}</button>`).join("")}</div>
+    <label class="mut">Warna rambut</label>${sw("hair",OPT.hair)}
+    <label class="mut">Penutup kepala</label><div class="sw">${OPT.head.map(([v,l])=>`<button class="chipb ${head===v?"on":""}" data-head="${v}">${l}</button>`).join("")}</div>
+    ${head==="cap"?`<label class="mut">Warna topi</label>${sw("cap",OPT.capc)}`:""}${head==="hijab"?`<label class="mut">Warna hijab</label>${sw("hijab",OPT.hijab)}`:""}
+    <label class="mut">Baju</label>${sw("shirt",OPT.shirt)}
+    <label class="mut">Celana</label>${sw("pants",OPT.pants)}
+    <label class="mut">Celemek</label>${sw("apron",OPT.apron)}
+    <label class="mut"><input type="checkbox" id="cGl" ${draft.glasses?"checked":""}> Pakai kacamata</label>`;
+  $("cOpts").onclick=e=>{ const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.head){ const h=b.dataset.head; draft.cap=h==="cap"?(draft.cap||OPT.capc[0]):null; draft.peci=h==="peci"; draft.hijab=h==="hijab"?(draft.hijab||OPT.hijab[0]):null; }
+    else draft[b.dataset.k] = b.dataset.v || null; renderCharOpts(); drawPreview(); };
+  $("cGl").onchange=e=>{ draft.glasses=e.target.checked; drawPreview(); };
+}
+function withCtx(c, fn){ const keep=ctx; ctx=c; try{ fn(); } finally { ctx=keep; } }
+function drawPreview(){ const c=$("pv"); if(!c) return; const g=c.getContext("2d"); g.clearRect(0,0,200,200);
+  g.fillStyle="#f6ead2"; g.beginPath(); g.arc(100,108,86,0,7); g.fill(); withCtx(g,()=>person(100,178,3.6,draft,0,false)); }
+function drawHudAvatar(){ const c=$("hAvatar"); if(!c) return; const g=c.getContext("2d"); g.clearRect(0,0,c.width,c.height);
+  withCtx(g,()=>person(c.width/2,92,2.2,myLook(),0,false)); }
+$("bChar").onclick=openCharacter; $("hAvatar").onclick=openCharacter;
 
 // ================= TUTORIAL =================
 const TUT = [
