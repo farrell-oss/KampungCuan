@@ -7,8 +7,8 @@
     SUPABASE_ANON_KEY: "sb_publishable_m8T_zmPAuOE8uvqlXIKhag_pLcYMdoZ",
   };
   const TEST = {
-    SUPABASE_URL: "",          // isi dengan URL project Supabase testing
-    SUPABASE_ANON_KEY: "",     // isi dengan publishable key project testing
+    SUPABASE_URL: "https://pxwahwrpdakbpwvdhigm.supabase.co",   // project "Kampung Cuan Test"
+    SUPABASE_ANON_KEY: "sb_publishable_y4dldI4KN07x_tgweRNlbA_hN7xNYVD",
   };
   const host = location.hostname, q = new URLSearchParams(location.search);
   const isTest = q.get("env")==="test" || /-git-testing|test/i.test(host);
