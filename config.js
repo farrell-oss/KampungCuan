@@ -1,9 +1,21 @@
-// Isi dua nilai ini dari Supabase: Project Settings -> API.
-// Kosong = mode lokal (main sendiri, data di browser).
-window.JN_CONFIG = {
-  SUPABASE_URL: "https://pmxdzdnovsuywmwqotvi.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_m8T_zmPAuOE8uvqlXIKhag_pLcYMdoZ",
-  // Link halaman Saweria-mu, contoh "https://saweria.co/kampungcuan"
-  SAWERIA_URL: "",
-  SEASON: { name: "Musim Cuan #1", targetPlayersLv10: 200, targetMoney: 5000000000, capacity: 500 }
-};
+// Dua server: PUBLIK (dimainkan pemain) dan TESTING (untuk developer mencoba update).
+// Server testing memakai project Supabase terpisah, jadi progresnya tidak tercampur dengan publik.
+// Mode testing aktif otomatis jika alamat web mengandung "-git-testing" atau "test", atau ?env=test.
+(function(){
+  const PUBLIC = {
+    SUPABASE_URL: "https://pmxdzdnovsuywmwqotvi.supabase.co",
+    SUPABASE_ANON_KEY: "sb_publishable_m8T_zmPAuOE8uvqlXIKhag_pLcYMdoZ",
+  };
+  const TEST = {
+    SUPABASE_URL: "",          // isi dengan URL project Supabase testing
+    SUPABASE_ANON_KEY: "",     // isi dengan publishable key project testing
+  };
+  const host = location.hostname, q = new URLSearchParams(location.search);
+  const isTest = q.get("env")==="test" || /-git-testing|test/i.test(host);
+  window.JN_CONFIG = Object.assign({
+    ENV: isTest ? "test" : "public",
+    // Link halaman Saweria-mu, contoh "https://saweria.co/kampungcuan"
+    SAWERIA_URL: "",
+    SEASON: { name: "Musim Cuan #1", targetPlayersLv10: 200, targetMoney: 5000000000, capacity: 500 }
+  }, isTest ? TEST : PUBLIC);
+})();

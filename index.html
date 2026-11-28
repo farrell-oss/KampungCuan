@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1f5f4a">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kampung Cuan">
 <link rel="manifest" href="manifest.json">
@@ -176,6 +177,9 @@ a.btn{display:block;text-align:center;background:#f6a821;color:#2a2118;font-weig
   .stats{padding:5px 6px}.profile{flex:1 1 0}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.sel{color:#2a2118!important;background:#fff!important;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#2a2118 50%),linear-gradient(135deg,#2a2118 50%,transparent 50%)!important;background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%!important;background-size:6px 6px!important;background-repeat:no-repeat!important;padding-right:32px}
+.sel option{color:#2a2118;background:#fff}
+.testbar{position:fixed;left:0;right:0;top:0;z-index:50;background:#7b1fa2;color:#fff;font:800 11px Nunito;text-align:center;padding:2px 0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -219,6 +223,8 @@ a.btn{display:block;text-align:center;background:#f6a821;color:#2a2118;font-weig
   <input type="range" id="price" min="70" max="160" step="5" value="100">
   <div class="mut" id="todayStat"></div>
   <div id="debtList" style="margin-top:6px"></div>
+  <div id="onlineBox" style="margin-top:8px"></div>
+  <div id="staffBox" style="margin-top:8px"></div>
   <button class="sec" id="bDecor2" style="margin-top:8px">🎨 Hias tampilan toko</button>
 </div>
 
