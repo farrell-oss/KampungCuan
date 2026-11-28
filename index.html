@@ -244,6 +244,24 @@ hr.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
 }
 
 /* v9 */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0 12px}
+.mcard{display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff8ea;border:2px solid #e7d6b5;border-radius:14px;padding:6px;text-align:center}
+.mcard canvas{width:100%;max-width:150px;border-radius:10px}.mcard b{font-size:13px}.mcard .mut{font-size:11px;line-height:1.25}
+.mcard button{width:100%;padding:7px 8px;font-size:13px}.mcard.on{border-color:#1f5f4a;background:#e9f7ee}
+.mcard.limited{border-color:#f6a821;background:linear-gradient(#fff8ea,#fff1cc)}
+.skinhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.skinhead span{background:#c8423a;color:#fff;border-radius:99px;padding:2px 10px;font:800 12px Nunito,sans-serif}
+button.gold{background:#f6a821;color:#2a2118}button.sure{background:#c8423a;color:#fff}
+
+.vbar{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:5;background:#fff8eaee;color:var(--ink);border:2px solid #e7d6b5;border-radius:999px;padding:6px 12px;font:700 12px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #0001;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbar span{color:#7d6b58;font-weight:700}.vbar .on,.vlist .on{color:#2e8b57;font-style:normal}.vbar u{text-decoration:none;color:#c8643b}
+.mtrack{max-width:calc(45% - 8px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vlist{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:8px 0}
+.vrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff8ea;color:var(--ink);border:2px solid #e7d6b5;text-align:left}
+.vrow.cur{border-color:#1f5f4a;background:#e9f7ee}.vtag{font-style:normal;background:#1f5f4a;color:#fff;border-radius:99px;padding:0 8px;font-size:11px;font-weight:800}.vtag.gold{background:#f6a821;color:#2a2118}
+.queue{position:fixed;inset:0;z-index:20;background:#1f5f4aee;display:flex;align-items:center;justify-content:center;padding:20px}
+.qbox{background:#fff8ea;border-radius:20px;padding:20px;max-width:360px;text-align:center;box-shadow:0 10px 30px #0005}
+.qbox .qpos{font:800 22px 'Baloo 2',Nunito,sans-serif}.qbox .qpos b{color:#c8643b;font-size:34px}
+
 .mtrack{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px)}
 body.inshop .mtrack{display:none!important}
 .autorow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-top:4px;font-size:12px}
@@ -290,6 +308,8 @@ details.perks summary{font-weight:800;cursor:pointer}
 <div class="shopbar" id="shopBar" style="display:none"><button id="bOpen2">🔔 Buka toko</button><button class="sec" id="bManage">⚙️ Kelola</button><button class="sec" id="bDecor">🎨 Hias</button></div>
 <button id="bExit" class="exitbtn" style="display:none">🚪 Ke kota</button>
 <button id="bLike" class="exitbtn" style="display:none;top:auto;bottom:calc(env(safe-area-inset-bottom) + 130px)">👍 Suka toko ini</button>
+<button id="villageBar" class="vbar" style="display:none" aria-label="Pilih desa"></button>
+<div id="queue" class="queue" style="display:none"></div>
 <nav class="dock" aria-label="Menu utama">
   <button id="bShop"><span class="ic">🏪</span><span>Toko</span><i class="badge dot" id="stockDot" style="display:none">!</i></button>
   <button id="bGrosir"><span class="ic">🚚</span><span>Grosir</span></button>
@@ -337,7 +357,7 @@ details.perks summary{font-weight:800;cursor:pointer}
 
 <div class="panel" id="pBoard">
   <h2>🏆 Peringkat<button class="sec" data-close>✕</button></h2>
-  <div class="tabs" id="scopeTabs"><button data-s="server">Server ini</button><button class="sec" data-s="all">Semua server</button></div>
+  <div class="tabs" id="scopeTabs"><button data-s="server">Server ini</button><button class="sec" data-s="desa">Desa</button><button class="sec" data-s="all">Semua server</button></div>
   <div class="tabs" id="tabs"><button data-t="week">Mingguan</button><button class="sec" data-t="money">Terkaya</button><button class="sec" data-t="lvl">Level</button><button class="sec" data-t="fav">Rating</button></div>
   <ol id="board" class="board"></ol>
   <div id="awards"></div>
