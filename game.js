@@ -825,7 +825,7 @@ function counterCount(){ return 1 + (me.lvl>=15?1:0) + (me.lvl>=30?1:0); }
 function staff(){ return (me.staff||[]).slice(0, counterCount()); }
 function openCounters(){ const n=counterCount(), st=staff().length; const out=[0]; for(let c=1;c<n;c++) if(c<st) out.push(c); return out; }
 function chooseCounter(){ const oc=openCounters(); let best=oc[0], bn=1e9; for(const c of oc){ const k=queue.filter(w=>w.counter===c).length; if(k<bn){bn=k;best=c;} } return best; }
-function comfort(){ const it=me.interior?.items||[], pl=me.interior?.placed||{}; return 1 + (skinOn()?SKIN_PATIENCE:0) + (it.includes("kipas")?0.05:0) + (it.includes("tv")?0.10:0) + (it.includes("ac")?0.15:0) + (pl.sofa?0.05:0) + (pl.kursipijat?0.05:0); }
+function comfort(){ const it=me.interior?.items||[], pl=me.interior?.placed||{}; return 1 + skinPat() + (it.includes("kipas")?0.05:0) + (it.includes("tv")?0.10:0) + (it.includes("ac")?0.15:0) + (pl.sofa?0.05:0) + (pl.kursipijat?0.05:0); }
 function layoutQueue(){ const idx=[0,0,0]; queue.forEach(w=>{ const c=w.counter||0, q=queueSpot(c, idx[c]++); w.tx=q.x; w.ty=q.y; }); }
 function serveOne(c){ const slv = c==null ? 0 : ((staff()[c]||{}).lv||1);
   const i = c==null ? (queue.findIndex(w=>(w.counter||0)===0)>=0 ? queue.findIndex(w=>(w.counter||0)===0) : 0) : queue.findIndex(w=>(w.counter||0)===c && (w.type.k!=="rewel" || slv>=3));
@@ -998,11 +998,12 @@ const SKIN_THEMES = [ // 0 = Januari
 // skin juara nasional (hadiah peringkat bulanan #1-10, tidak dijual)
 const CHAMP = { gold:{n:"Istana Emas", e:"👑", model:"joglo", acc:"#ffd700", pal:{wall:"#fff8e1",roof:"#ffb300",awning:"#ffd54f",sign:"#7a5c00"}},
   silver:{n:"Gedung Perak", e:"🥈", model:"kaca", acc:"#e8eef2", pal:{wall:"#eceff1",roof:"#90a4ae",awning:"#cfd8dc",sign:"#37474f"}},
-  bronze:{n:"Ruko Perunggu", e:"🥉", model:"ruko", acc:"#d08a4a", pal:{wall:"#efebe9",roof:"#8d5a2b",awning:"#cd7f32",sign:"#4e342e"}} };
+  bronze:{n:"Ruko Perunggu", e:"🥉", model:"ruko", acc:"#d08a4a", pal:{wall:"#efebe9",roof:"#8d5a2b",awning:"#cd7f32",sign:"#4e342e"}} ,
+  star:{n:"Kios Bintang", e:"🎖️", model:"warung", acc:"#7ec8e3", lite:1, pal:{wall:"#eef7fb",roof:"#3b7ea1",awning:"#7ec8e3",sign:"#1f4e66"}}};
 const SKIN_PRICE = 1000, SKIN_PATIENCE = 0.25;
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-function skinById(id){ const c=/^champ_(gold|silver|bronze)_(\d{4})(\d{2})$/.exec(id||"");
-  if(c){ const C=CHAMP[c[1]], mi=+c[3]-1; return {id, champ:c[1], month:-1, theme:{n:C.n, e:C.e}, model:C.model, pal:C.pal, orn:"champ", lux:2, acc:C.acc, n:`${C.e} ${C.n} · Juara ${BULAN[mi]||""} ${c[2]}`, sub:`Juara nasional ${BULAN[mi]||""} ${c[2]}`}; }
+function skinById(id){ const c=/^champ_(gold|silver|bronze|star)_(\d{4})(\d{2})$/.exec(id||"");
+  if(c){ const C=CHAMP[c[1]], mi=+c[3]-1; return {id, champ:c[1], month:-1, theme:{n:C.n, e:C.e}, model:C.model, pal:C.pal, orn:C.lite?null:"champ", lux:C.lite?1:2, acc:C.acc, pat:C.lite?0.15:SKIN_PATIENCE, n:`${C.e} ${C.n} · Juara ${BULAN[mi]||""} ${c[2]}`, sub:`Juara nasional ${BULAN[mi]||""} ${c[2]}`}; }
   const m=/^skin_(\d\d)([ab])$/.exec(id||""); if(!m) return null; const mi=+m[1]-1, T=SKIN_THEMES[mi]; if(!T) return null; const k=m[2]==="a"?0:1, model=T.m[k];
   const pal = k===0 ? T.pal : {wall:T.pal.awning, roof:T.pal.sign, awning:T.pal.wall, sign:T.pal.roof};
   return {id, month:mi, theme:T, model, pal, orn:T.orn, lux:1, acc:"#ffd54f", n:`${T.e} ${T.n} · ${SHOP_MODELS.find(x=>x.id===model).n}`}; }
@@ -1010,6 +1011,7 @@ const wibMonth = () => +new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Ja
 const seasonSkins = () => { const mm=String(wibMonth()).padStart(2,"0"); return [skinById(`skin_${mm}a`), skinById(`skin_${mm}b`)]; };
 function seasonLeft(){ const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Jakarta"})); const end=new Date(d.getFullYear(), d.getMonth()+1, 1); return Math.max(0, Math.ceil((end-d)/864e5)); }
 const skinOn = () => !!skinById(me.shop?.skin) && owns(me.shop.skin);
+const skinPat = () => skinOn() ? (skinById(me.shop.skin).pat ?? SKIN_PATIENCE) : 0;
 function effShop(st){ const sk=skinById(st.skin); return sk ? Object.assign({}, st, sk.pal, {model:sk.model, orn:sk.orn, lux:sk.lux, acc:sk.acc, champ:sk.champ}) : Object.assign({}, st, {model:st.model||"warung"}); }
 
 function building(sx,sy,st0,name,emoji,mine,lvl,open,big){
@@ -1879,8 +1881,8 @@ function bootReport(){ const before = me.ledger?.month; LG(); if(before && befor
 // ================= PERINGKAT & PENGHARGAAN =================
 function monthScore(p){ if(p.uid===me.uid || p===me) return (P("m").c.income)||0; return p.month_key===keyMonth() ? (p.month_income||0) : 0; }
 const PRIZE_M = rk => rk===1?[30000000,2500]:rk===2?[22500000,1800]:rk===3?[15000000,1300]:rk<=10?[6000000,800]:rk<=100?[1500000,500]:[0,0];
-const champTier = rk => rk===1?"gold":rk<=3?"silver":"bronze";
-function prizeForM(rk){ const [m,d]=PRIZE_M(rk); return m?`🎁 ${rpS(m)} + 💎${d}${rk<=10?` + skin ${({gold:"Istana Emas",silver:"Gedung Perak",bronze:"Ruko Perunggu"})[champTier(rk)]}`:""}`:""; }
+const champTier = rk => rk===1?"gold":rk<=3?"silver":rk<=10?"bronze":"star";
+function prizeForM(rk){ const [m,d]=PRIZE_M(rk); return m?`🎁 ${rpS(m)} + 💎${d}${rk<=100?` + skin ${({gold:"Istana Emas",silver:"Gedung Perak",bronze:"Ruko Perunggu",star:"Kios Bintang"})[champTier(rk)]}`:""}`:""; }
 let lastMonthWinners=[];
 async function loadMonthWinners(){ if(!sb) return; try{ const {data}=await sb.from("monthly_winners").select("*").order("month",{ascending:false}).order("rank").limit(10); lastMonthWinners=(data||[]).filter(w=>w.rank>0); }catch(e){} }
 async function claimMonthPrize(){ if(!(sb&&session)) return; try{ const {data}=await sb.rpc("claim_month_prize"); if(data && data.rank){ const {data:row}=await sb.from("players").select("*").eq("id",me.uid).maybeSingle(); if(row) applyRow(row); renderHUD();
@@ -1913,8 +1915,8 @@ function renderBoard(){
   if(boardScope==="all" && boardTab==="week"){ list=list.filter(p=>monthScore(p)>0).sort((a,c)=>monthScore(c)-monthScore(a));
     $("board").innerHTML = list.slice(0,100).map((p,i)=>`<li class="${p.uid===me.uid?"me":""}"><span class="rk">${badgeFor(i+1)||"#"+(i+1)}</span><span class="nm">${esc(p.name)} <span class="mut">${provIcon(p.province)} ${esc(p.province||"")}</span></span><span class="num">${rpS(monthScore(p))}${i<100?`<small class="prz">${prizeForM(i+1)}</small>`:""}</span></li>`).join("") || `<p class="mut">Belum ada omzet bulan ini. Jadilah yang pertama!</p>`;
     $("awards").innerHTML = (lastMonthWinners.length?`<div class="mut" style="margin:8px 0 4px">🏛️ Juara nasional bulan ${esc(lastMonthWinners[0].month)}</div>`+lastMonthWinners.slice(0,3).map(w=>`<div class="award"><span>${["👑","🥈","🥉"][w.rank-1]||"🏅"}</span><div><b>${esc(w.name)}</b><div class="mut">${provIcon(w.province)} ${esc(w.province||"")} · ${rpS(w.income)}</div></div></div>`).join(""):"")
-      + (keyMonth()==="2026-11"?`<div class="hintbox">🚀 <b>Bonus rilis awal!</b> Peringkat November sudah dihitung. Top 10 November dapat <b>skin juara edisi pertama</b> + diamond + uang saat bulan ditutup 1 Desember 00.00 WIB.</div>`:"")
-      + `<div class="mut" style="margin:8px 0 4px">🇮🇩 Peringkat nasional semua provinsi dari omzet sebulan. Reset tiap tanggal 1 pukul 00.00 WIB (sisa ${resetIn("m")}). Top 10 dapat skin warung juara edisi terbatas (beda dengan skin event).</div>`
+      + (keyMonth()==="2026-11"?`<div class="hintbox">🚀 <b>Bonus rilis awal!</b> Peringkat November sudah dihitung. Top 100 November dapat <b>skin juara edisi pertama</b> + diamond + uang saat bulan ditutup 1 Desember 00.00 WIB.</div>`:"")
+      + `<div class="mut" style="margin:8px 0 4px">🇮🇩 Peringkat nasional semua provinsi dari omzet sebulan. Reset tiap tanggal 1 pukul 00.00 WIB (sisa ${resetIn("m")}). Top 10 dapat skin warung juara edisi terbatas, top 11–100 dapat skin Kios Bintang (beda dengan skin event).</div>`
       + [{r:"#1",i:"👑",p:prizeForM(1)},{r:"#2",i:"🥈",p:prizeForM(2)},{r:"#3",i:"🥉",p:prizeForM(3)},{r:"#4–10",i:"🏅",p:prizeForM(4)},{r:"#11–100",i:"🎗️",p:prizeForM(11)}].map(a=>`<div class="award"><span>${a.i}</span><div><b>${a.r}</b><div class="mut">${a.p.replace("🎁 ","")}</div></div></div>`).join("");
     return; }
   $("board").innerHTML = list.slice(0,100).map((p,i)=>`<li class="${p.uid===me.uid?"me":""}"><span class="rk">${badgeFor(i+1)||"#"+(i+1)}</span><span class="nm">${esc(p.name)}${boardScope==="all"?` <span class="mut">${provIcon(p.province)} ${esc(p.province||"")}</span>`:""}</span><span class="num">${esc(BOARD_KEYS[boardTab].f(p))}${boardTab==="week"&&boardScope==="server"&&weekScore(p)>0?`<small class="prz">${prizeFor(i+1)}</small>`:""}</span></li>`).join("")
@@ -2102,7 +2104,7 @@ function renderDecor(){
       + ss.map(sk=>{ const own=owns(sk.id), on=shopDraft.skin===sk.id;
         return shopCard(Object.assign({}, shopDraft, {skin:sk.id}), sk.n, "Edisi terbatas · +25% sabar", own?`<button class="${on?"":"sec"}" data-skin="${sk.id}">${on?"Dipakai ✔":"Pakai"}</button>`:tryBtn("skin",sk.id,sk,null,"gold"), "limited"+(on?" on":"")); }).join("") + `</div>`;
     const mine = (me.items||[]).filter(i=>/^(skin|champ)_/.test(i) && !ss.some(x=>x.id===i)).map(skinById).filter(Boolean).sort((a,b)=>(b.champ?1:0)-(a.champ?1:0));
-    h += `<div class="mut" style="margin-top:8px">🏆 <b>Skin juara nasional</b> (Istana Emas, Gedung Perak, Ruko Perunggu) tidak dijual. Hanya untuk peringkat 1–10 omzet bulanan semua provinsi.</div>`;
+    h += `<div class="mut" style="margin-top:8px">🏆 <b>Skin juara nasional</b> (Istana Emas, Gedung Perak, Ruko Perunggu, Kios Bintang) tidak dijual. Hanya untuk peringkat 1–10 omzet bulanan semua provinsi.</div>`;
     if(mine.length) h += `<b>🎒 Koleksi skin</b><div class="mgrid">` + mine.map(sk=>{ const on=shopDraft.skin===sk.id; return shopCard(Object.assign({}, shopDraft, {skin:sk.id}), sk.n, sk.champ?sk.sub:`Edisi ${BULAN[sk.month]}`, `<button class="${on?"":"sec"}" data-skin="${sk.id}">${on?"Dipakai ✔":"Pakai"}</button>`, on?"on":""); }).join("") + `</div>`;
   }
   else if(decorTab==="out"){
