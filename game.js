@@ -1730,7 +1730,7 @@ function offlineSim(){
   let gm = Math.min(away, OFF_MAX_H*3600) / (OFF_MIN_PER_DAY*60) * 1440, clock = me.clock||0, res = Object.assign(base, {mins:gm, capped: away > OFF_MAX_H*3600});
   const ratio=me.priceP/100, chance=clamp(1.35-0.55*ratio,0.05,0.97);
   offRun = {cost:0, n:0, broke:false};
-  try{ autoRestockAll();
+  silentStock=true; try{ autoRestockAll();
   while(gm>0){ const step=Math.min(gm, 1440-clock);
     // simpan keadaan awal hari: kalau hari ini rugi, hari itu dibatalkan (karyawan libur, offline tidak pernah rugi)
     const snap={money:me.money, stock:{...me.stock}, day:me.day, clock, income:res.income, cogs:res.cogs||0, sold:res.sold, served:res.served, wage:res.wage, items:{...res.items}, rc:offRun.cost, rn:offRun.n};
@@ -1742,21 +1742,21 @@ function offlineSim(){
     if(clock>=1440){ const ox=opexToday(); o=Math.round((ox.gaji+ox.sewa+ox.listrik)*(1440-snap.clock)/1440); }   // hari pertama yang setengah jalan: biaya dihitung sebagian
     const dayProfit=(res.income-snap.income)-((res.cogs||0)-snap.cogs)-o;   // laba hari ini (modal barang terjual dihitung, stok baru tidak dianggap rugi)
     if(dayProfit<0 || me.money-o<0){ // hari ini rugi → batalkan, toko tutup sampai kamu kembali
-      me.money=snap.money; me.stock=snap.stock; me.day=snap.day; clock=snap.clock; Object.assign(res,{income:snap.income, cogs:snap.cogs, sold:snap.sold, served:snap.served, wage:snap.wage, items:snap.items}); offRun.cost=snap.rc; offRun.n=snap.rn;
+      me.money=snap.money; me.stock=snap.stock; clock=snap.clock; Object.assign(res,{income:snap.income, cogs:snap.cogs, sold:snap.sold, served:snap.served, wage:snap.wage, items:snap.items}); offRun.cost=snap.rc; offRun.n=snap.rn;
       res.stop="rugi"; break; }
-    if(clock>=1440){ clock=0; res.days++; res.wage+=o; me.money-=o; me.day++; }
+    if(clock>=1440){ clock=0; res.days++; res.wage+=o; me.money-=o; }   // offline hanya mengubah uang (hari, XP, rating, misi, peringkat tidak berubah)
     if(totalStock()<=0 && !offRun.broke && !owns("grosir_online")){ res.stop="stok"; break; }
     if(totalStock()<=0 && offRun.broke){ res.stop="saldo"; break; } }
-  } finally { res.restockN=offRun.n; res.restockCost=offRun.cost; offRun=null; }
+  } finally { res.restockN=offRun.n; res.restockCost=offRun.cost; offRun=null; silentStock=false; }
   if(!res.stop && totalStock()<=0) res.stop = res.auto ? "saldo" : "stok";
-  L("income",res.income); L("sold",res.sold); L("served",res.served); L("wage",res.wage); if(res.restockCost){ L("cost",res.restockCost); dAdd("restock",res.restockN); }
-  dAdd("served",res.served); dAdd("sold",res.sold); dAdd("income",res.income); if(res.days) dAdd("days",res.days);
+  L("income",res.income); L("wage",res.wage); if(res.restockCost) L("cost",res.restockCost);   // hanya catatan keuangan
   gameMin = clock; shopOpen = totalStock()>0; res.cost=res.wage+res.restockCost; return res;
 }
 async function showOffline(res){
   if(!res) return;
-  if(res.income || res.days){ if(sb&&session) await serverCall("submit_day",{p_income:Math.round(res.income), p_cost:Math.round(res.cost), p_sold:res.sold, p_xp:Math.round(res.sold*2), p_rating:me.rating, p_fans:me.fans, p_viral:me.viral, p_days:Math.max(1,res.days)});
-    gainXp(res.sold*2); saveLocal(); renderHUD(); }
+  if(res.income || res.cost){ if(sb&&session){ const moneyLocal=me.money; const {data,error}=await sb.rpc("submit_offline",{p_income:Math.round(res.income), p_cost:Math.round(res.cost), p_sold:res.sold, p_days:Math.max(1,res.days)});
+      if(error){ toast("Server: "+error.message); me.money=moneyLocal-(Math.round(res.income)-Math.round(res.cost)); } else if(data){ const r=fromRow(data); me.money=r.money; } }
+    saveLocal(); saveProgress(); renderHUD(); }
   const a=res.away, awayTxt = a<3600 ? `${Math.round(a/60)} menit` : a<86400 ? `${Math.floor(a/3600)} jam ${Math.round((a%3600)/60)} menit` : `${Math.floor(a/86400)} hari ${Math.floor((a%86400)/3600)} jam`;
   const top = Object.entries(res.items||{}).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([id,n])=>{ const p=curBiz().prods.find(z=>z.id===id); return p?`${p.e} ${esc(p.n)} ×${n}`:""; }).join(" · ");
   const empty = prodsNow().filter(p=>stockOf(p.id)<=0), rank = provList().filter(p=>weekScore(p)>0).sort((x,y)=>weekScore(y)-weekScore(x)).findIndex(p=>p.uid===me.uid)+1;
@@ -1775,7 +1775,7 @@ async function showOffline(res){
     empty.length ? `⚠️ Stok habis: ${empty.slice(0,4).map(p=>p.e+" "+esc(p.n)).join(", ")}` : `📦 Stok aman (${totalStock()} barang di etalase)`,
     DAY_EVENT ? `${DAY_EVENT.e} Hari ini: ${esc(DAY_EVENT.t)} jam ${fmtHM(DAY_EVENT.from)}–${fmtHM(DAY_EVENT.to)}` : ""].filter(Boolean);
   await ask(`<div class="big">👋</div><h3>Selamat datang kembali!</h3><p class="mut">Kamu pergi ${awayTxt}.</p>${sales}<div class="recap">${rows.map(r=>`<div>${r}</div>`).join("")}</div>
-    <p class="mut">Saat offline, karyawan tetap jualan${res.auto?" dan restok otomatis tetap jalan":""}. Waktu berjalan lebih lambat: ${OFF_MIN_PER_DAY} menit nyata = 1 hari game (maks. ${OFF_MAX_H} jam nyata).</p>`, [{l:"Lanjut main"}]);
+    <p class="mut">Saat offline, karyawan tetap jualan${res.auto?" dan restok otomatis tetap jalan":""}. Yang berubah hanya uang: rating, XP, misi, dan peringkat tidak terpengaruh. Waktu berjalan lebih lambat: ${OFF_MIN_PER_DAY} menit nyata = 1 hari game (maks. ${OFF_MAX_H} jam nyata).</p>`, [{l:"Lanjut main"}]);
 }
 
 // ================= LAPORAN KEUANGAN BULANAN =================
