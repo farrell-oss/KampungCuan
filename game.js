@@ -288,7 +288,7 @@ const PROVINCES = [
  ["DI Yogyakarta","👑"],["Jawa Timur","🌋"],["Bali","🌴"],["Nusa Tenggara Barat","🐎"],["Nusa Tenggara Timur","🦎"],["Kalimantan Barat","🧭"],
  ["Kalimantan Tengah","🦧"],["Kalimantan Selatan","🚣"],["Kalimantan Timur","🏙️"],["Kalimantan Utara","🌳"],["Sulawesi Utara","🐠"],["Gorontalo","🌽"],
  ["Sulawesi Tengah","🗿"],["Sulawesi Barat","🧵"],["Sulawesi Selatan","⛵"],["Sulawesi Tenggara","🦀"],["Maluku","🌶️"],["Maluku Utara","🏝️"],
- ["Papua Barat","🐦"],["Papua","🏔️"]];
+ ["Papua Barat","🐦"],["Papua Barat Daya","🪸"],["Papua","🛶"],["Papua Selatan","🦘"],["Papua Tengah","🦈"],["Papua Pegunungan","🏔️"]];
 const provIcon = p => (PROVINCES.find(x=>x[0]===p)||["","🏛️"])[1];
 let CURRENT_PROV = (()=>{ try{ return localStorage.getItem("kc_prov")||"Jawa Barat" }catch(e){ return "Jawa Barat" } })();
 function setProv(p){ CURRENT_PROV=p; try{localStorage.setItem("kc_prov",p)}catch(e){} }
@@ -1295,7 +1295,9 @@ const MONUMENTS = {
   "Sulawesi Utara":["house","Rumah Walewangko",{k:"panggung"}], "Gorontalo":["tower","Menara Limboto",{c:"#e53935",cap:"#ffffff"}],
   "Sulawesi Tengah":["bridge","Jembatan Ponulele",{c:"#fbc02d",arch:1}], "Sulawesi Barat":["house","Rumah Boyang",{k:"panggung"}],
   "Sulawesi Selatan":["house","Tongkonan",{k:"tongkonan"}], "Sulawesi Tenggara":["tower","Tugu Persatuan",{c:"#fafafa",cap:"#c62828"}],
-  "Maluku":["statue","Patung Pattimura",{e:"🗿"}], "Maluku Utara":["fort","Benteng Oranje"], "Papua Barat":["house","Rumah Kaki Seribu",{k:"panggung"}], "Papua":["house","Honai",{k:"honai"}],
+  "Maluku":["statue","Patung Pattimura",{e:"🗿"}], "Maluku Utara":["fort","Benteng Oranje"], "Papua Barat":["house","Rumah Kaki Seribu",{k:"panggung"}], "Papua":["bridge","Jembatan Youtefa",{c:"#c62828",arch:1}],
+  "Papua Barat Daya":["statue","Tugu Raja Ampat",{e:"🐠"}], "Papua Selatan":["obelisk","Tugu Sabang–Merauke",{c:"#fafafa",top:"#c62828"}],
+  "Papua Tengah":["statue","Patung Hiu Paus Nabire",{e:"🦈"}], "Papua Pegunungan":["house","Honai Wamena",{k:"honai"}],
 };
 function drawMonument(prov, sx, sy){
   const [type, name, o={}] = MONUMENTS[prov] || ["obelisk","Tugu",{}], z=cam.z;
