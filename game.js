@@ -1235,7 +1235,9 @@ function drawTown(){
   const objs=[], occupied=new Set(); const ranked=provList().filter(p=>weekScore(p)>0).sort((a,c)=>weekScore(c)-weekScore(a)); const rankMap=new Map(ranked.map((p,i)=>[p.uid,i+1]));
   const addShop=(p,mine)=>{ if(p.plot<0) return; const g=plotXY(p.plot); occupied.add(p.plot); const b=BIZ.find(z=>z.id===p.biz)||BIZ[0];
     objs.push({d:g.x+g.y+1, f:()=>{const s=toScreen(g.x+0.5,g.y+0.5); if(s.x<-120||s.x>innerWidth+120||s.y<-140||s.y>innerHeight+80) return; if(isNight()) glow(s.x-10*cam.z, s.y-14*cam.z, 46*cam.z); building(s.x,s.y,shopStyle(p),(badgeFor(rankMap.get(p.uid||me.uid))?badgeFor(rankMap.get(p.uid||me.uid))+" ":"")+(!mine&&p.last_seen&&Date.now()-new Date(p.last_seen).getTime()>25*864e5?"😴 ":"")+p.name,b.e,mine,p.lvl,(mine&&shopOpen)||(!mine&&isNight()))}}); };
+  const npcNow = npcList(); npcNow.forEach(o=>addShop(o,false));
   others.forEach(o=>addShop(o,false)); if((!me.province||me.province===CURRENT_PROV)&&(me.village||1)===CURRENT_VILLAGE) addShop(me,true);
+  npcNow.forEach(o=>{ const f=plotFront(o.plot); objs.push({d:f.x+f.y, f:()=>{ const s=toScreen(f.x,f.y); if(s.x<-60||s.x>innerWidth+60||s.y<-80||s.y>innerHeight+60) return; person(s.x,s.y,cam.z*0.9,Object.assign({},DEFAULT_LOOK,o.look),0,false,null); }}); });
   others.forEach(o=>{ if(o.plot<0||!o.look) return; const f=plotFront(o.plot); objs.push({d:f.x+f.y, f:()=>{ const s=toScreen(f.x,f.y); person(s.x,s.y,cam.z*0.9,Object.assign({},DEFAULT_LOOK,o.look),0,false,cam.z>0.8?title(o.lvl||1):null); }}); });
   // taman: pohon hanya di belakang balai kota, monumen provinsi di depan, papan juara di samping
   for(const [x,y] of [[22.3,22.3],[23.4,22.2],[22.2,23.4]].filter(([x,y])=>!projState.done.some(i=>Math.hypot(PROJECTS[i].at[0]-x,PROJECTS[i].at[1]-y)<1.3))) objs.push({d:x+y, f:()=>{const s=toScreen(x,y); tree(s.x,s.y,0.85)}});
@@ -1243,7 +1245,8 @@ function drawTown(){
   objs.push({d:49.2, f:()=>{ const s=toScreen(22.7,26.5); drawChampionBoard(s.x, s.y); }});
   objs.push({d:48.6, f:()=>drawHall()});
   objs.push({d:GROSIR[0]+GROSIR[1]+1, f:()=>{const s=toScreen(GROSIR[0]+0.5,GROSIR[1]+0.5); building(s.x,s.y,{wall:"#ede7f6",awning:"#7a4fb3",sign:"#4a2c7a",roof:"#5e35b1",decos:["cart","lamp"]},"🚚 Grosir Kampung","",false,0,true,true)}});
-  if(me.plot<0) PLOTS.forEach(id=>{ if(occupied.has(id)) return; const g=plotXY(id), s=toScreen(g.x+0.5,g.y+0.5);
+  const npcPlots=new Set(npcNow.map(n=>n.plot));
+  if(me.plot<0) PLOTS.forEach(id=>{ if(occupied.has(id) && !npcPlots.has(id)) return; const g=plotXY(id), s=toScreen(g.x+0.5,g.y+0.5);
     if(s.x<-60||s.x>innerWidth+60||s.y<-60||s.y>innerHeight+60) return; objs.push({d:g.x+g.y, f:()=>{ diamond(s.x,s.y,"#ffffff2a","#ffffffaa",TW/2-6,TH/2-3); if(cam.z>0.8){ctx.font=`800 ${Math.round(8*cam.z)}px Nunito`;ctx.fillStyle="#2a2118";ctx.textAlign="center";ctx.fillText("Dijual",s.x,s.y+3)}}}); });
   drawPlaza(objs);
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ if(isRoad(x,y)||isSpecial(x,y)||PLOTSET.has(y*N+x)) continue; if(((x*7+y*13)%5)!==0) continue; if(treeBlocked(x,y)) continue;
@@ -1513,6 +1516,7 @@ function useTile(x,y){
   const home = !me.province || me.province===CURRENT_PROV;
   if(home && id===me.plot){ walkTo(f.x,f.y, ()=>enterShop(null)); return true; }
   const o = others.find(p=>p.plot===id); if(o){ walkTo(f.x,f.y, ()=>visitCard(o)); return true; }
+  const n = npcList().find(p=>p.plot===id); if(n && !(me.plot<0||relocating)){ walkTo(f.x,f.y, ()=>npcCard(n)); return true; }
   if((me.plot<0||relocating) && PLOTSET.has(id)){ walkTo(f.x,f.y, ()=>claimPlot(id)); return true; }
   return false;
 }
@@ -1631,6 +1635,30 @@ async function claimPlot(id){
     $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); if(!me.look) setTimeout(()=>openProfile("char"), 600);
     const refc=(session?.user?.user_metadata?.ref||"").toUpperCase(); if(sb&&session&&/^KC[A-Z0-9]{6}$/.test(refc)) redeemRef(refc, true); };
 }
+// ================= WARUNG NPC (meramaikan kota yang masih sepi; acak tiap login, bukan pemain) =================
+const NPC_MAX = 20;
+const NPC_NAMES = ["Warung Bu Tini","Toko Pak Darto","Kedai Mbak Yuli","Warung Mang Oleh","Toko Koh Ahong","Warung Ceu Ani","Kedai Bang Jali","Toko Bu Ratna","Warung Uda Rizal","Kedai Kak Nur",
+  "Toko Berkah Jaya","Warung Sumber Rezeki","Kedai Kopi Senja","Toko Maju Lancar","Warung Sederhana","Kedai Mak Ijah","Toko Sinar Abadi","Warung Barokah","Kedai Cak Mat","Toko Mekar Sari",
+  "Warung Oma Lin","Kedai Teh Neneng","Toko Pakde Joko","Warung Ibu Wati","Kedai Bli Komang","Toko Daeng Rudi","Warung Ama Yohan","Kedai Om Frans","Toko Lancar Rejeki","Warung Mbok Sumi"];
+const NPC_PAL = [{wall:"#f6ead2",awning:"#c8643b",sign:"#1f5f4a",roof:"#8b5a2b"},{wall:"#e8f1f8",awning:"#2f6fb0",sign:"#173e66",roof:"#455a64"},{wall:"#fdf1e6",awning:"#e2a72e",sign:"#6d3f12",roof:"#8d4b2a"},
+  {wall:"#eef6e9",awning:"#3f8f4f",sign:"#1f4d2a",roof:"#5d4037"},{wall:"#fbe9ee",awning:"#c2185b",sign:"#6a0f35",roof:"#6d4c41"},{wall:"#f3eefb",awning:"#7a4fb3",sign:"#3f2369",roof:"#4e342e"}];
+let npcs = [], npcKey = "";
+function genNpcs(){ npcKey = CURRENT_PROV+":"+CURRENT_VILLAGE;
+  const taken = new Set(others.map(o=>o.plot)); if(me.plot>=0) taken.add(me.plot);
+  const free = PLOTS.filter(id=>!taken.has(id)), want = Math.max(0, Math.min(NPC_MAX, NPC_MAX - others.length, Math.floor(free.length*0.6)));
+  const cm = wibMonth(), names=[...NPC_NAMES].sort(()=>Math.random()-0.5);
+  // pilih kavling acak, cenderung dekat alun-alun & dekat tokomu supaya terasa ramai
+  const home = me.plot>=0 ? plotXY(me.plot) : {x:24,y:24};
+  const pool = free.map(id=>{ const g=plotXY(id); return {id, w:Math.random()*14 + Math.min(Math.hypot(g.x-24,g.y-24), Math.hypot(g.x-home.x,g.y-home.y))}; }).sort((a,b)=>a.w-b.w).slice(0,want);
+  npcs = pool.map(({id},i)=>{ const limited = i%2===0, biz = pick(BIZ).id, lvl = 3+Math.floor(Math.random()*28);
+    let shop = Object.assign({}, pick(NPC_PAL), {model:pick(["warung","warung","ruko","kontainer","joglo","kaca"]), tier:Math.min(4,Math.floor(lvl/8)), decos:[...DECOS].sort(()=>Math.random()-0.5).slice(0,1+Math.floor(Math.random()*3)).map(d=>d.id)});
+    if(limited){ const k = 1+Math.floor(Math.random()*3), mm = String(((cm+k-1)%12)+1).padStart(2,"0"); shop.skin = `skin_${mm}${Math.random()<0.5?"a":"b"}`; }
+    return {npc:true, uid:"npc"+i, plot:id, name:names[i%names.length], biz, lvl, rating:2.5+Math.random()*2.4, look:newLook(), shop}; }); }
+function npcList(){ const key=CURRENT_PROV+":"+CURRENT_VILLAGE; if(key!==npcKey) genNpcs(); const taken=new Set(others.map(o=>o.plot)); return npcs.filter(n=>!taken.has(n.plot) && n.plot!==me.plot); }
+async function npcCard(o){ const b=BIZ.find(x=>x.id===o.biz)||BIZ[0], sk=skinById(o.shop.skin);
+  await ask(`<div class="big">${b.e}</div><h3>${esc(o.name)}</h3><p class="mut">🤖 Warga NPC · ${esc(b.n)} · Lv ${o.lvl}</p>
+    ${sk?`<div class="card" style="text-align:left"><b>${esc(sk.n)}</b><div class="mut">Skin edisi terbatas <b>${BULAN[sk.month]}</b>. Akan dijual di Hias toko selama bulan ${BULAN[sk.month]} saja, harga 💎 ${SKIN_PRICE.toLocaleString("id-ID")}. Bikin pembeli ${Math.round(SKIN_PATIENCE*100)}% lebih sabar.</div></div>`:`<p>Warung tetangga yang meramaikan kampung. Ajak temanmu buka warung asli di sini!</p>`}
+    <p class="mut">Warung NPC bukan pemain dan tidak ikut peringkat. Kavlingnya tetap bisa dibeli pemain baru.</p>`, [{l:"Tutup"}]); }
 async function visitCard(o){
   const b = BIZ.find(x=>x.id===o.biz)||BIZ[0]; const lk = likesCount[o.uid]||0;
   const i = await ask(`<div class="big">${b.e}</div><h3>${esc(o.name)}</h3><p class="mut">${esc(b.n)} · Lv ${Number(o.lvl)||1} · ${esc(title(Number(o.lvl)||1))}</p>
@@ -1885,6 +1913,7 @@ function renderBoard(){
   if(boardScope==="all" && boardTab==="week"){ list=list.filter(p=>monthScore(p)>0).sort((a,c)=>monthScore(c)-monthScore(a));
     $("board").innerHTML = list.slice(0,100).map((p,i)=>`<li class="${p.uid===me.uid?"me":""}"><span class="rk">${badgeFor(i+1)||"#"+(i+1)}</span><span class="nm">${esc(p.name)} <span class="mut">${provIcon(p.province)} ${esc(p.province||"")}</span></span><span class="num">${rpS(monthScore(p))}${i<100?`<small class="prz">${prizeForM(i+1)}</small>`:""}</span></li>`).join("") || `<p class="mut">Belum ada omzet bulan ini. Jadilah yang pertama!</p>`;
     $("awards").innerHTML = (lastMonthWinners.length?`<div class="mut" style="margin:8px 0 4px">🏛️ Juara nasional bulan ${esc(lastMonthWinners[0].month)}</div>`+lastMonthWinners.slice(0,3).map(w=>`<div class="award"><span>${["👑","🥈","🥉"][w.rank-1]||"🏅"}</span><div><b>${esc(w.name)}</b><div class="mut">${provIcon(w.province)} ${esc(w.province||"")} · ${rpS(w.income)}</div></div></div>`).join(""):"")
+      + (keyMonth()==="2026-11"?`<div class="hintbox">🚀 <b>Bonus rilis awal!</b> Peringkat November sudah dihitung. Top 10 November dapat <b>skin juara edisi pertama</b> + diamond + uang saat bulan ditutup 1 Desember 00.00 WIB.</div>`:"")
       + `<div class="mut" style="margin:8px 0 4px">🇮🇩 Peringkat nasional semua provinsi dari omzet sebulan. Reset tiap tanggal 1 pukul 00.00 WIB (sisa ${resetIn("m")}). Top 10 dapat skin warung juara edisi terbatas (beda dengan skin event).</div>`
       + [{r:"#1",i:"👑",p:prizeForM(1)},{r:"#2",i:"🥈",p:prizeForM(2)},{r:"#3",i:"🥉",p:prizeForM(3)},{r:"#4–10",i:"🏅",p:prizeForM(4)},{r:"#11–100",i:"🎗️",p:prizeForM(11)}].map(a=>`<div class="award"><span>${a.i}</span><div><b>${a.r}</b><div class="mut">${a.p.replace("🎁 ","")}</div></div></div>`).join("");
     return; }
