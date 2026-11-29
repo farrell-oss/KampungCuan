@@ -1552,7 +1552,7 @@ $("grosirList").onclick=async e=>{ const b=e.target.closest("button"); if(!b) re
     if(await payMoney(p.unlock, `Menu ${p.n} terbuka`)){ me.menus=me.menus||{}; me.menus[me.biz]=[...new Set([...(me.menus[me.biz]||[]), p.id])]; afterMenuBought(p); } }
   if(b.dataset.capup){ const p=curBiz().prods.find(x=>x.id===b.dataset.capup), k=me.biz+":"+p.id, lv=(me.cap||{})[k]||1; if(lv>=CAP_MAX/CAP_STEP) return;
     if(await payMoney(capUpCost(p,lv), `Etalase ${p.n} jadi ${CAP_STEP*(lv+1)}`)){ me.cap=Object.assign({},me.cap||{},{[k]:lv+1}); saveLocal(); saveProgress(); renderPanels(); } } };
-$("bizList").addEventListener("click",async e=>{ const mid=e.target.dataset?.menu; if(mid){ const p=curBiz().prods.find(x=>x.id===mid); if(await payDiamond("menu_"+mid,p.dia,p.n)) renderPanels(); return; } if(e.target.id==="bMove") relocateStart(); if(e.target.id==="bOut") logout(); if(e.target.id==="bRep") showReport("now"); if(e.target.id==="bRepLast") showReport("last");  if(e.target.id==="bTut"){ try{localStorage.removeItem("kc_tut")}catch(_){} tutStart(); }
+$("bizList").addEventListener("click",async e=>{ const mid=e.target.dataset?.menu; if(mid){ const p=curBiz().prods.find(x=>x.id===mid); if(await payDiamond("menu_"+mid,p.dia,p.n)) renderPanels(); return; } if(e.target.id==="bMove") relocateStart(); if(e.target.id==="bTut"){ closePanels(); if(scene==="shop") exitShop(); tutStart(true); return; } if(e.target.id==="bOut") logout(); if(e.target.id==="bRep") showReport("now"); if(e.target.id==="bRepLast") showReport("last");  if(e.target.id==="bTut"){ try{localStorage.removeItem("kc_tut")}catch(_){} tutStart(); }
   if(e.target.id==="bRef"){ const u=session.user.user_metadata.username, link=location.origin+location.pathname+"?ref="+u;
     navigator.clipboard?.writeText(`Main Kampung Cuan bareng aku! Daftar pakai kode ${u}, kita sama-sama dapat Rp 50.000: ${link}`).then(()=>toast("Link ajak teman disalin")).catch(()=>toast(link)); } });
 
@@ -1644,7 +1644,7 @@ function renderPanels(){
   $("sPlayers").textContent = ss&&sb ? `${(ss.players||0).toLocaleString("id-ID")} warga · ${ss.villages||1} desa` : `${all.length} warga · 1 desa`;
   $("lvInfo").textContent = me.lvl>=MAX_LV ? `Lv ${me.lvl} (${title(me.lvl)}): level maksimal sementara. Level baru dibuka di update berikutnya.` : `Lv ${me.lvl} (${title(me.lvl)}): ${me.xp}/${xpNeed(me.lvl)} XP ke level berikutnya. Level maksimal saat ini ${MAX_LV}, gelar baru tiap 10 level.`;
   const cb = curBiz();
-  $("bizList").innerHTML = `<div class="row" style="margin:6px 0"><button class="sec" id="bRep">📊 Laporan bulan ini</button><button class="sec" id="bRepLast">📊 Bulan lalu</button><button class="sec" id="bMove">🔁 Pindah provinsi</button><button class="sec" id="bTut">📘 Ulangi tutorial</button>${session?`<button class="sec" id="bRef">🔗 Salin link ajak teman</button><button class="sec" id="bOut">Keluar</button>`:""}</div>`
+  $("bizList").innerHTML = `<div class="row" style="margin:6px 0"><button class="sec" id="bRep">📊 Laporan bulan ini</button><button class="sec" id="bRepLast">📊 Bulan lalu</button><button class="sec" id="bMove">🔁 Pindah provinsi</button><button class="sec" id="bTut">🎓 Ulangi tutorial</button><button class="sec" id="bTut">📘 Ulangi tutorial</button>${session?`<button class="sec" id="bRef">🔗 Salin link ajak teman</button><button class="sec" id="bOut">Keluar</button>`:""}</div>`
     + `<div class="biz cur"><span class="e">${cb.e}</span><div class="g"><b>${cb.n}</b><div class="mut">Satu toko satu usaha. Naik level untuk membuka rak produk baru dan upgrade.</div></div></div>`
     + `<div class="mut" style="margin-top:8px">Menu terbuka per level (makin tinggi makin mahal & untung besar). Menu 💎 bisa dibuka dengan diamond.</div>`
     + cb.prods.map(p=>{ const lock=p.lv>me.lvl, dl=p.dia && !owns("menu_"+p.id);
@@ -2142,32 +2142,59 @@ $("provGo").onclick=async()=>{ const p=$("provSel").value; if(p===CURRENT_PROV) 
   if(me.plot>=0 && (me.province||CURRENT_PROV)!==p){ toast(`Kamu bertamu ke server ${p}. Tokomu tetap di ${me.province||CURRENT_PROV}.`); }
   await gotoProv(p); renderPanels(); toast(`${provIcon(p)} Masuk server ${p}`); };
 
-// ================= TUTORIAL =================
+// ================= TUTORIAL (wajib diikuti; tombol lain dikunci sampai langkahnya selesai) =================
+const isOn = id => $(id)?.classList.contains("on");
 const TUT = [
-  {t:"Selamat datang di Kampung Cuan! 🏘️ Ada dua dunia: KOTA untuk jalan-jalan, kulakan, dan mampir ke tetangga, serta TOKO tempat kamu berjualan. Yuk mulai!", next:true},
-  {t:"Langkah 1: Jalan dengan ketuk peta (atau WASD). Ketuk kavling bertanda “Dijual” untuk jadi alamat tokomu.", done:()=>me.plot>=0},
-  {t:"Langkah 2: Pergi ke 🚚 Grosir di samping Balai Kota (ketuk gedungnya atau tombol Grosir), lalu kulakan +10 untuk tiap produk.", hl:"bGrosir", done:()=>totalStock()>=20},
-  {t:"Langkah 3: Masuk ke tokomu: ketuk tokomu di kota atau tombol 🏪 Tokoku. Barang kulakan sudah tertata di rak.", hl:"bShop", done:()=>scene==="shop"&&!visiting},
-  {t:"Langkah 4: Tekan 🔔 Buka toko. Jam hanya berjalan saat toko buka. Pembeli masuk, ambil barang di etalase, lalu antre di kasir.", hl:"bOpen2", done:()=>shopOpen},
-  {t:"Langkah 5: Tekan 🛎️ Layani (atau ketuk pembeli di kasir) sebelum bar kesabarannya habis!", hl:"bServe", done:()=>today.served+today.lost>=3},
-  {t:"Langkah 6: Atur harga lewat ⚙️ Kelola. Terlalu mahal = pembeli kabur, terlalu murah = untung tipis. Sesekali datang pembeli spesial dengan pilihan yang memengaruhi ⭐ ❤️ 🔥.", hl:"bManage", next:true},
-  {t:"Langkah 7: Satu hari berjalan 00.00–23.59 (5 menit nyata). Jam 00.00 buku ditutup otomatis dan kamu dapat kartu hasil. Cek 📋 Misi harian, mingguan, bulanan. Keluar lewat pintu untuk mampir ke toko tetangga dan cek 🏆 Peringkat. Selamat jadi juragan!", next:true, last:true},
+  {t:"Selamat datang di Kampung Cuan! 🏘️ Kamu akan buka warung, kulakan, lalu melayani pembeli. Ikuti langkah ini sampai selesai, cuma ±2 menit. Tombol lain dikunci dulu supaya tidak bingung.", next:true},
+  {t:"Langkah 1 · Pilih tempat usaha. Ketuk kavling bertanda 🏷️ DIJUAL di peta (geser peta kalau belum kelihatan), lalu isi nama warungmu.", canvas:true, done:()=>me.plot>=0},
+  {t:"Langkah 2 · Kulakan barang. Ketuk tombol 🚚 Grosir yang berkedip.", hl:"bGrosir", close:true, done:()=>isOn("pGrosir")||totalStock()>=20},
+  {t:"Langkah 3 · Di Grosir, tekan +10 pada setiap barang sampai stok terisi (minimal 20 barang). Uangmu langsung terpotong untuk modal.", panel:true, done:()=>totalStock()>=20},
+  {t:"Langkah 4 · Masuk ke warungmu. Ketuk tombol 🏪 Tokoku yang berkedip.", hl:"bShop", close:true, done:()=>scene==="shop"&&!visiting},
+  {t:"Langkah 5 · Buka warung. Tekan 🔔 Buka toko. Jam hanya berjalan saat toko buka, dan pembeli mulai berdatangan.", hl:"bOpen2", close:true, done:()=>shopOpen},
+  {t:"Langkah 6 · Layani pembeli! Saat pembeli antre di kasir, tekan 🛎️ Layani pembeli (atau ketuk pembelinya) sebelum bar sabarnya habis. Layani 3 pembeli.", hl:"bServe", canvas:true, done:()=>today.served+today.lost>=3},
+  {t:"Langkah 7 · Ketuk ⚙️ Kelola untuk melihat harga, etalase, dan karyawan.", hl:"bManage", close:true, done:()=>isOn("pShop")},
+  {t:"Di Kelola kamu bisa atur harga jual. Terlalu mahal = pembeli kabur, terlalu murah = untung tipis. Nanti di sini juga tempat menambah etalase & merekrut kasir. Tekan Lanjut.", panel:true, next:true},
+  {t:"Langkah 8 · Ketuk 📋 Misi. Selesaikan misi harian untuk uang, XP, dan 💎 diamond.", hl:"bMission", close:true, done:()=>isOn("pMission")},
+  {t:"Selesai! 🎉 Satu hari = 5 menit nyata, jam 00.00 buku ditutup otomatis. Menu baru dibeli di Grosir tiap naik level. Punya kasir + restok otomatis? Warung tetap jualan saat kamu offline. Selamat jadi juragan!", panel:true, next:true, last:true},
 ];
 let tutStep = -1;
 function tutDone(){ try{return localStorage.getItem("kc_tut")==="1"}catch(e){return false} }
-function tutStart(){ if(tutDone()) return; tutStep = me.plot>=0 ? 2 : 0; tutShow(); }
+function tutStart(force){ if(!force && tutDone()) return; tutStep = me.plot>=0 ? 2 : 0; tutShow(); }
 function tutShow(){
   document.querySelectorAll(".pulse").forEach(e=>e.classList.remove("pulse"));
   const st = TUT[tutStep]; if(!st){ tutEnd(); return; } $("news").style.display="none";
-  $("coach").className="coach on"; $("cStep").textContent=`TUTORIAL ${Math.max(1,tutStep)}/${TUT.length-1}`; $("cText").textContent=st.t;
+  $("coach").className="coach on"; $("cStep").textContent=`TUTORIAL · ${Math.max(1,tutStep)}/${TUT.length-1}`; $("cText").textContent=st.t;
+  $("cBar").style.width = `${Math.round(Math.max(0,tutStep)/(TUT.length-1)*100)}%`;
   $("cNext").style.display = st.next ? "" : "none"; $("cNext").textContent = st.last ? "Mulai main! 🎉" : "Lanjut";
-  if(st.hl) $(st.hl)?.classList.add("pulse");
+  if(st.hl) $(st.hl)?.classList.add("pulse"); tutSpot();
 }
-function tutAdvance(){ tutStep++; if(tutStep===1 && me.plot>=0) tutStep=2; tutShow(); }
-function tutEnd(){ tutStep=-1; $("coach").className="coach"; document.querySelectorAll(".pulse").forEach(e=>e.classList.remove("pulse")); try{localStorage.setItem("kc_tut","1")}catch(e){} }
-window.tutTick = function(){ if(tutStep<0) return; const st=TUT[tutStep]; if(st && st.done && st.done()) tutAdvance(); };
+function tutAdvance(){ tutStep++; if(tutStep===1 && me.plot>=0) tutStep=2; const st=TUT[tutStep]; if(st?.close && !st.panel) closePanels(); tutShow(); sfx("click"); }
+function tutEnd(){ tutStep=-1; $("coach").className="coach"; $("tutSpot").className="tutspot"; document.querySelectorAll(".pulse").forEach(e=>e.classList.remove("pulse")); try{localStorage.setItem("kc_tut","1")}catch(e){} }
+// sorot tombol yang harus ditekan, layar lain digelapkan
+function tutSpot(){ const sp=$("tutSpot"), st=TUT[tutStep]; if(!sp) return;
+  const modal = document.querySelector(".modal.on"), panel = document.querySelector(".panel.on");
+  $("coach").classList.toggle("under", !!modal);
+  if(tutStep<0 || !st || modal || panel || st.canvas){ sp.className="tutspot"; return; }
+  const el = st.hl && $(st.hl); const r = el && el.offsetParent!==null ? el.getBoundingClientRect() : null;
+  if(r && r.width){ sp.className="tutspot on"; Object.assign(sp.style,{left:(r.left-6)+"px", top:(r.top-6)+"px", width:(r.width+12)+"px", height:(r.height+12)+"px"}); }
+  else { sp.className="tutspot on full"; Object.assign(sp.style,{left:"50%", top:"50%", width:"0px", height:"0px"}); } }
+// apa yang boleh disentuh di langkah ini
+function tutAllowed(t){ const st=TUT[tutStep]; if(!st) return true;
+  if(t.closest("#coach") || t.closest(".modal.on") || t.closest("#toast")) return true;
+  if(t.closest(".panel.on")) return true;
+  if(st.hl && t.closest("#"+st.hl)) return true;
+  if(st.canvas && t.id==="cv") return true;
+  return false; }
+let tutNudgeT=0;
+function tutGuard(e){ if(tutStep<0) return; const t=e.target; if(!(t instanceof Element) || tutAllowed(t)) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  if(e.type==="pointerdown" && Date.now()-tutNudgeT>900){ tutNudgeT=Date.now(); const c=$("coach"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); toast("Ikuti langkah tutorial dulu ya 👆"); } }
+for(const ev of ["pointerdown","pointerup","mousedown","mouseup","touchstart","touchend","click","dblclick","wheel","contextmenu"]) window.addEventListener(ev, tutGuard, {capture:true, passive:false});
+window.addEventListener("keydown", e=>{ if(tutStep<0) return; const st=TUT[tutStep]; if(document.querySelector(".modal.on") || e.target.closest?.("input,textarea,select")) return; if(st && !st.canvas){ e.preventDefault(); e.stopPropagation(); } }, {capture:true});
+window.tutTick = function(){ if(tutStep<0) return; const st=TUT[tutStep]; if(st && st.done && st.done()) tutAdvance(); else tutSpot(); };
 $("cNext").onclick=()=>{ if(TUT[tutStep]?.last) tutEnd(); else tutAdvance(); };
-$("cSkip").onclick=tutEnd;
+$("cSkip").onclick=async()=>{ const i = await ask(`<div class="big">🎓</div><h3>Lewati tutorial?</h3><p>Tutorial menjelaskan cara kulakan, membuka warung, dan melayani pembeli. Pemain baru <b>sangat disarankan</b> mengikutinya sampai selesai.</p><p class="mut">Kamu bisa mengulang tutorial kapan saja lewat Profil → Usaha → 🎓 Ulangi tutorial.</p>`,
+  [{l:"Lanjut tutorial"},{l:"Ya, lewati", sec:true}]); if(i===1){ tutEnd(); toast("Tutorial dilewati"); } else tutShow(); };
 
 // ================= PWA =================
 let deferredInstall=null;
