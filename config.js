@@ -18,8 +18,8 @@
     SAWERIA_URL: "https://saweria.co/kampungcuan",
     // Akun media sosial untuk quest "Follow Kampung Cuan" (💎100 + Rp500.000). Quest muncul otomatis jika minimal 1 url diisi.
     SOCIALS: [
-      { id: "ig",     n: "Instagram", e: "📸", url: "" },
-      { id: "tiktok", n: "TikTok",    e: "🎵", url: "" },
+      { id: "ig",     n: "Instagram", e: "📸", url: "https://www.instagram.com/wargakampungcuan" },
+      { id: "tiktok", n: "TikTok",    e: "🎵", url: "https://www.tiktok.com/@wargakampungcuan" },
       { id: "yt",     n: "YouTube",   e: "▶️", url: "" }
     ],
     SEASON: { name: "Musim Cuan #1", targetPlayersLv10: 200, targetMoney: 5000000000, capacity: 500 }
