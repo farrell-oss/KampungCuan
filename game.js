@@ -637,12 +637,16 @@ function receiptHTML(R){
     <div class="dash"></div><div class="sc small">*** TERIMA KASIH ***<br>main juga di Kampung Cuan</div></div>${R.ok?"":`<p class="mut">Gagal sinkron, akan dicoba lagi.</p>`}`;
 }
 // ================= KARTU BAGIKAN (gambar saja, untuk story/WA) =================
-async function shareImage(c, fname){
+// teks ajakan + link referal, ikut terkirim setiap kali membagikan gambar
+function refShareText(){ const code=me.code&&me.code!=="—"?me.code:"", link=location.origin+location.pathname+(code?"?ref="+code:"");
+  return code ? `Main Kampung Cuan bareng aku! 🏪 Pakai kode referal ${code}, kita sama-sama dapat ${rpS(REF_BONUS)}: ${link}` : `Main Kampung Cuan bareng aku! 🏪 ${link}`; }
+async function shareImage(c, fname){ const text=refShareText();
   const blob = await new Promise(r=>c.toBlob(r,"image/png")); if(!blob){ toast("Gagal membuat gambar"); return; }
   const file = new File([blob], fname, {type:"image/png"});
-  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
+  try{ if(navigator.canShare && navigator.canShare({files:[file], text})){ await navigator.share({files:[file], text}); navigator.clipboard?.writeText(text).catch(()=>{}); return; }
+    if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.clipboard?.writeText(text).catch(()=>{}); await navigator.share({files:[file]}); toast("Link referal disalin, tempel di caption ya"); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-  toast("Gambar tersimpan, tinggal unggah ke story 📸");
+  navigator.clipboard?.writeText(text).catch(()=>{}); toast("Gambar tersimpan & link referal disalin. Tempel di caption ya 📸");
 }
 function shareCard(kind, R){
   const W=1080, H=1350, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
@@ -690,7 +694,7 @@ function shareCard(kind, R){
   if(kind==="profile"){ g.fillText(`${title(me.lvl)} · ${curBiz().n}`,W/2,by+132); g.fillStyle="#6b5a48"; g.fillText(`${provIcon(me.province||CURRENT_PROV)} ${me.province||CURRENT_PROV}`,W/2,by+180); }
   else g.fillText(`${provIcon(me.province||CURRENT_PROV)} ${me.province||CURRENT_PROV}`,W/2,by+128);
   // ajakan
-  const cy=H-62; g.fillStyle="#ffd34d"; g.beginPath(); g.roundRect(W/2-450,cy-46,900,80,40); g.fill(); g.fillStyle="#3a1d0a"; g.font="900 34px Nunito,sans-serif"; g.fillText("Buka warungmu juga! ▶ kampungcuan.vercel.app",W/2,cy+6);
+  const cy=H-62; g.fillStyle="#ffd34d"; g.beginPath(); g.roundRect(W/2-450,cy-46,900,80,40); g.fill(); g.fillStyle="#3a1d0a"; g.font="900 34px Nunito,sans-serif"; g.fillText(me.code&&me.code!=="—"?`Kode ajak: ${me.code} ▶ kampungcuan.vercel.app`:"Buka warungmu juga! ▶ kampungcuan.vercel.app",W/2,cy+6);
   return c;
 }
 function shareReceipt(R){ shareImage(shareCard("receipt", R), `struk-kampung-cuan-hari-${R.dayNo}.png`); }
@@ -2058,7 +2062,15 @@ async function openTopup(){
   $("topBody").innerHTML = `<div class="dia-big">💎 ${me.diamonds}</div>
     <p class="mut" style="text-align:center">Diamond dipakai untuk hiasan, menu spesial, promosi & restok otomatis. Diamond tidak bisa ditukar menjadi uang.</p>
     <div class="codebox"><div class="mut">Kode akunmu</div><div class="code num" id="myCode">${esc(code)}</div><button class="sec" id="cpCode">📋 Salin kode & buka Saweria</button></div>
-    <ol class="steps"><li>Tekan <b>Salin kode &amp; buka Saweria</b>.</li><li>Isi nominal, lalu tulis <b>kode akunmu</b> di kolom pesan.</li><li>Bayar (QRIS, e-wallet, dll). Diamond masuk otomatis 1–2 menit.</li></ol>
+    <ol class="steps"><li>Tekan <b>Salin kode &amp; buka Saweria</b>. Kodemu otomatis tersalin.</li>
+      <li>Di Saweria, pilih atau isi <b>nominal</b>.</li>
+      <li>Kolom <b>Dari</b> dan <b>Email</b> <b>bebas</b>, boleh diisi nama atau email apa saja.</li>
+      <li>Kolom <b>Pesan</b>: tempel <b>kode akunmu saja</b>. Jangan ditambah kata, emoji, atau tanda baca apa pun.</li>
+      <li>Bayar (QRIS, e-wallet, dll). Diamond masuk otomatis 1–2 menit.</li></ol>
+    <div class="sawform"><div class="sf"><span>Dari</span><i>bebas, contoh: Budi</i></div><div class="sf"><span>Email</span><i>bebas</i></div>
+      <div class="sf ok"><span>Pesan</span><b class="num">${esc(code)}</b> ✅</div>
+      <div class="sf bad"><span>Pesan</span><s>kode ${esc(code)} ya min 🙏</s> ❌</div></div>
+    <p class="mut">Kalau pesan berisi selain kode, diamond bisa tidak masuk. Belum masuk setelah 10 menit? Kirim bukti bayar dan kode akunmu ke admin lewat Instagram/TikTok @wargakampungcuan.</p>
     ${first?`<div class="promo-first">🎁 <b>Paket Pemula: Rp 10.000 → 💎 250 + Rp 2.000.000</b><br>🎉 Top up pertama nominal lain: <b>diamond 2x lipat</b> (mulai Rp 10.000 juga dapat <b>+Rp 2.000.000</b>) <span class="mut">(hanya top up pertama)</span></div>`:""}<p style="text-align:center"><b>Rp 1.000 = 💎 10</b></p>
     <table class="rate"><tr><th>Saweria</th><th>Diamond</th></tr>${[[5000,50],[10000,100],[25000,250],[50000,550],[100000,1100]].map(([a,d])=>`<tr><td>Rp ${a.toLocaleString("id-ID")}</td><td>${first?`<s class="mut">💎${d}</s> <b>💎 ${a===10000?250:d*2}</b>${a>=10000?` <span class="tagon">+Rp 2 jt</span>`:""}`:`💎 ${d.toLocaleString("id-ID")}`}${a>=50000?` <span class="mut">(+10%)</span>`:""}</td></tr>`).join("")}</table>
     ${online && CFG.SAWERIA_URL ? `<button class="btn" id="goSaweria" style="width:100%">💸 Salin kode & buka Saweria</button><button class="sec" id="cekDia" style="width:100%;margin-top:6px">🔄 Cek saldo diamond</button>`
