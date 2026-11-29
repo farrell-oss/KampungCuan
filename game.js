@@ -500,18 +500,20 @@ function prodsNow(){ const own=new Set(menusOwned().map(p=>p.id)); return displa
 function afterMenuBought(p){ const placed=placeOnShelf(p.id); saveLocal(); saveProgress(); renderPanels(); sfx("claim");
   toast(placed ? `${p.e} ${p.n} dipajang di etalase. Jangan lupa kulakan!` : `${p.e} ${p.n} dibuka. Etalase penuh: tambah etalase atau ganti menu di Toko → Etalase`); }
 function renderShelves(){ const el=$("shelfBox"); if(!el) return; const L=layout(), d=display(), own=menusOwned(), n=L.shelves.length, price=SHELF_PRICE[n];
-  el.innerHTML = `<b>🗄️ Etalase (${n}/${SHELF_MAX})</b><div class="mut">Pilih menu yang dipajang. Pembeli hanya membeli menu yang ada di etalase.</div>`
+  el.innerHTML = `<b>🗄️ Etalase (${n}/${SHELF_MAX})</b><div class="mut">Pilih menu yang dipajang. Pembeli hanya membeli menu yang ada di etalase.</div><div class="hintbox">💡 Di dalam toko: ketuk etalase untuk ganti menu. Tanda <b>⬆</b> hijau = kapasitas bisa ditingkatkan, tanda <b>+</b> kuning = tambah etalase atau buka menu baru.</div>`
     + d.map((id,i)=>`<div class="shelfrow"><span>#${i+1}</span><select data-shelf="${i}"><option value="">— kosong —</option>${own.map(p=>{ const at=d.indexOf(p.id); return `<option value="${p.id}" ${p.id===id?"selected":""}>${p.e} ${esc(p.n)}${p.dia?" 💎":""}${at>=0&&p.id!==id?` (tukar dgn #${at+1})`:""}</option>`; }).join("")}</select></div>`).join("")
     + `<div class="row" style="gap:6px;margin-top:6px">${n<SHELF_MAX?`<button id="bShelfAdd" ${me.money<price?"disabled":""}>➕ Tambah etalase · ${rpS(price)}</button>`:`<span class="mut">Etalase maksimal</span>`}<button class="sec" id="bShelfMove">🧩 Atur posisi etalase & kasir</button></div>`; }
 document.addEventListener("change", e=>{ const t=e.target; if(t.dataset && t.dataset.shelf!=null){ const d=display(), i=+t.dataset.shelf, v=t.value||null, j=v?d.indexOf(v):-1; if(j>=0&&j!==i) d[j]=d[i]; d[i]=v; saveLocal(); saveProgress(); renderPanels(); } });
 document.addEventListener("click", async e=>{ const t=e.target.closest("#bShelfAdd,#bShelfMove"); if(!t) return;
   if(t.id==="bShelfMove"){ closePanels(); startLayout(); return; }
   const L=layout(), n=L.shelves.length; if(n>=SHELF_MAX) return; const price=SHELF_PRICE[n];
-  let spot=null; for(let i=0;i<40&&!spot;i++){ const dpos=DEF_SHELF(i), x=Math.floor(dpos.x), y=Math.floor(dpos.y); if(!blockedTile(x,y,"shelf:"+n)) spot=[x+0.5,y+0.5]; }
-  if(!spot) for(let y=0;y<RH-1&&!spot;y++) for(let x=2;x<RW&&!spot;x++) if(!blockedTile(x,y,"shelf:"+n)) spot=[x+0.5,y+0.5];
-  if(!spot){ toast("Lantai penuh. Pindahkan perabot dulu."); return; }
-  if((await ask(`<div class="big">🗄️</div><h3>Tambah etalase ke-${n+1}?</h3><p>Biaya <b>${rpS(price)}</b>. Bisa memajang 1 menu lagi.</p>`,[{l:"Beli etalase"},{l:"Batal",sec:true}]))!==0) return;
-  if(await payMoney(price, `Etalase ke-${n+1}`)){ L.shelves.push(spot); display(); const nx=menusOwned().find(p=>!display().includes(p.id)); if(nx) placeOnShelf(nx.id); saveLocal(); saveProgress(); renderPanels(); } });
+  await addShelfFlow(); });
+async function addShelfFlow(){ const L=layout(), n=L.shelves.length; if(n>=SHELF_MAX){ toast("Etalase sudah maksimal"); return; } const price=SHELF_PRICE[n];
+  const spot=nextShelfSpot(); if(!spot){ toast("Lantai penuh. Pindahkan perabot dulu."); return; }
+  const nw=newMenus().length, idle=menusOwned().filter(p=>!display().includes(p.id)).length;
+  if((await ask(`<div class="big">🗄️➕</div><h3>Tambah etalase ke-${n+1}?</h3><p>Biaya <b>${rpS(price)}</b>. Satu etalase memajang 1 menu, jadi makin banyak etalase = makin banyak pilihan untuk pembeli.</p>${idle?`<p class="mut">Ada ${idle} menu milikmu yang belum dipajang.</p>`:nw?`<p class="mut">✨ Ada ${nw} menu baru yang bisa dibuka untuk etalase ini.</p>`:""}`,[{l:`Beli etalase · ${rpS(price)}`},{l:"Batal",sec:true}]))!==0) return;
+  if(!(await payMoney(price, `Etalase ke-${n+1}`))) return; L.shelves.push(spot); display(); const nx=menusOwned().find(p=>!display().includes(p.id)); if(nx) placeOnShelf(nx.id); saveLocal(); saveProgress(); renderPanels(); sfx("claim");
+  if(!nx) setTimeout(()=>menuPicker(n), 250); else toast(`${nx.e} ${nx.n} dipajang di etalase baru`); }
 function shelfIndexOf(pid){ return display().indexOf(pid); }
 function placeOnShelf(pid){ const d=display(); if(d.includes(pid)) return true; const j=d.findIndex(x=>!x||!menusOwned().some(p=>p.id===x)); if(j<0) return false; d[j]=pid; return true; }
 function totalStock(){return prodsNow().reduce((s,p)=>s+stockOf(p.id),0)}
@@ -1443,11 +1445,22 @@ function drawShop(){
   const b = BIZ.find(x=>x.id===owner.biz)||BIZ[0];
   if(visiting){ b.prods.filter(p=>p.lv<=Math.min(visiting.lvl||1,13)&&!p.dia).slice(0,13).forEach((p,i)=>{ const sp=DEF_SHELF(i); objs.push({d:sp.x+sp.y, f:()=>{ const s=toScreen(sp.x,sp.y); drawDisplay(p.d||"rak", s.x, s.y, p, 30); }}); }); }
   else { const d=display(), own=new Set(menusOwned().map(p=>p.id));
+    shopHits=[]; const showMarks=!layoutMode && !visiting, nwN=newMenus().length, tt=performance.now()/300;
     d.forEach((id,i)=>{ const sp=shelfPos(i), p=id&&own.has(id)?b.prods.find(q=>q.id===id):null, picked=layoutMode&&layoutPick==="shelf:"+i;
       objs.push({d:sp.x+sp.y, f:()=>{ const s=toScreen(sp.x,sp.y);
         if(p){ const n=stockOf(p.id); drawDisplay(p.d||"rak", s.x, s.y, p, n); label(`${p.n.split(" ")[0]} · ${n}`, s.x, s.y+18*z, n?"#fff8ea":"#c8423a", n?"#2a2118":"#fff"); }
-        else { box(s.x,s.y,12,6,20,"#bcaaa4","#a1887f","#8d6e63"); label("Etalase kosong", s.x, s.y+18*z, "#7d6b58", "#fff"); }
+        else { box(s.x,s.y,12,6,20,"#bcaaa4","#a1887f","#8d6e63"); label(nwN?"✨ Pilih / beli menu":"Etalase kosong", s.x, s.y+18*z, nwN?"#ffcf3f":"#7d6b58", nwN?"#2a2118":"#fff"); }
+        if(showMarks){ shopHits.push({x:s.x, y:s.y-16*z, r:20*z, fn:()=>shelfSheet(i)});
+          if(!p){ const by=s.y-40*z+Math.sin(tt+i)*2*z; markBadge(s.x, by, "+", "#ffcf3f", "#2a2118", true); shopHits.push({x:s.x, y:by, r:18*z, fn:()=>menuPicker(i)}); }
+          else if(capLv(p)<capMaxLv()){ const ok=me.money>=capUpCost(p,capLv(p)), bx=s.x+12*z, by=s.y-50*z+(ok?Math.sin(tt+i)*2*z:0); markBadge(bx, by, "⬆", ok?"#2e8b57":"#9e9e9e", "#fff", ok); shopHits.push({x:bx, y:by, r:17*z, fn:()=>shelfSheet(i)}); } }
         if(picked){ ctx.strokeStyle="#ffcf3f"; ctx.lineWidth=3*z; ctx.strokeRect(s.x-16*z,s.y-44*z,32*z,48*z); } }}); }); }
+  if(!visiting && !layoutMode){ const g=nextShelfSpot(); if(g){ const n=layout().shelves.length, pr=SHELF_PRICE[n], ok=me.money>=pr, nwN=newMenus().length, full=display().every(Boolean);
+    objs.push({d:g[0]+g[1]-0.01, f:()=>{ const s=toScreen(g[0],g[1]), w=TW/2*z, h=TH/2*z, t=performance.now()/300;
+      ctx.save(); ctx.setLineDash([5*z,4*z]); ctx.lineWidth=2*z; ctx.strokeStyle=ok?"#ffcf3f":"#ffffff88"; ctx.fillStyle=ok?"#ffcf3f22":"#ffffff11";
+      ctx.beginPath(); ctx.moveTo(s.x,s.y-h); ctx.lineTo(s.x+w,s.y); ctx.lineTo(s.x,s.y+h); ctx.lineTo(s.x-w,s.y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      const by=s.y-20*z+(ok?Math.sin(t)*2*z:0); markBadge(s.x, by, "+", ok?"#ffcf3f":"#bdbdbd", "#2a2118", ok);
+      label(full&&nwN?"✨ Menu baru":"Tambah etalase", s.x, s.y+16*z, ok?"#2a2118":"#7d6b58", ok?"#ffcf3f":"#fff");
+      shopHits.push({x:s.x, y:by, r:18*z, fn:addShelfFlow}); shopHits.push({x:s.x, y:s.y, r:18*z, fn:addShelfFlow}); }}); } }
   const it = owner===me ? interior() : (owner.interior||{items:[]});
   if((it.items||[]).includes("tanaman")) objs.push({d:RW-0.6+0.6, f:()=>{ const tp=toScreen(RW-0.6,0.6); plant(tp.x,tp.y); }});
   const nC = visiting ? 1 : counterCount(), st = visiting ? [] : staff();
@@ -1503,7 +1516,11 @@ function useTile(x,y){
   if((me.plot<0||relocating) && PLOTSET.has(id)){ walkTo(f.x,f.y, ()=>claimPlot(id)); return true; }
   return false;
 }
+let shopHits=[];
+function markBadge(x,y,t,bg,fg,glow){ const z=cam.z, r=11*z; ctx.save(); if(glow){ ctx.shadowColor=bg; ctx.shadowBlur=10*z; } ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.restore();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=1.6*z; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.stroke(); ctx.fillStyle=fg; ctx.font=`900 ${Math.round(16*z)}px Nunito,sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(t,x,y+0.5*z); ctx.textBaseline="alphabetic"; }
 function tap(sx,sy){
+  if(scene==="shop" && !visiting && !layoutMode){ let best=null, bd=1e9; for(const h of shopHits){ const dd=Math.hypot(sx-h.x, sy-h.y); if(dd<=h.r && dd<bd){ best=h; bd=dd; } } if(best){ sfx("click"); best.fn(); return; } }
   const g = toGrid(sx,sy);
   if(scene==="town"){ if(!useTile(Math.floor(g.fx), Math.floor(g.fy))) walkTo(clamp(g.fx,0.2,N-0.2), clamp(g.fy,0.2,N-0.2)); return; }
   // di dalam toko
@@ -1513,7 +1530,7 @@ function tap(sx,sy){
   if(visiting){ walkTo(clamp(g.fx,0.3,RW-0.3), clamp(g.fy,1.4,RH-0.1)); return; }
   if([0,1,2].slice(0,counterCount()).map(counterPos).some(k=>Math.hypot(g.fx-k.x, g.fy-k.y)<0.9) || queue.some(w=>Math.hypot(g.fx-w.x,g.fy-w.y)<0.6)){ if(queue.length) serve(); else openPanel("pShop"); return; }
   const si = display().findIndex((p,i)=>{ const s=shelfPos(i); return Math.abs(g.fx-s.x)<0.55 && Math.abs(g.fy-s.y)<0.8; });
-  if(si>=0){ const sp=shelfPos(si); walkTo(sp.x, sp.y+0.9, ()=>{ openPanel("pShop"); setTimeout(()=>$("shelfBox")?.scrollIntoView({block:"center"}),150); }); return; }
+  if(si>=0){ const sp=shelfPos(si); walkTo(sp.x, sp.y+0.9); shelfSheet(si); return; }
   walkTo(clamp(g.fx,0.3,RW-0.3), clamp(g.fy,1.4,RH-0.1));
 }
 
@@ -1546,12 +1563,43 @@ $("grosirList").onchange=e=>{ const t=e.target, k=me.biz+":"+(t.dataset.auto||t.
   saveLocal(); saveProgress(); renderPanels(); };
 $("grosirList").onclick=async e=>{ const b=e.target.closest("button"); if(!b) return;
   if(b.dataset.buy) buyStock(b.dataset.buy, +b.dataset.n);
-  if(b.dataset.unlock){ const p=curBiz().prods.find(x=>x.id===b.dataset.unlock); if(await payDiamond("menu_"+p.id,p.dia,p.n)){ afterMenuBought(p); } }
-  if(b.dataset.mbuy){ const p=curBiz().prods.find(x=>x.id===b.dataset.mbuy); if(!p||menuOwned(p)||p.lv>me.lvl) return;
-    if((await ask(`<div class="big">${p.e}</div><h3>Buka menu ${esc(p.n)}?</h3><p>Biaya buka menu <b>${rpS(p.unlock)}</b> (sekali bayar).</p><p class="mut">Jual ±${rp(baseOf(p))} · untung ±${rp(baseOf(p)-buyOf(p))} per porsi.</p>`,[{l:"Buka menu"},{l:"Batal",sec:true}]))!==0) return;
-    if(await payMoney(p.unlock, `Menu ${p.n} terbuka`)){ me.menus=me.menus||{}; me.menus[me.biz]=[...new Set([...(me.menus[me.biz]||[]), p.id])]; afterMenuBought(p); } }
-  if(b.dataset.capup){ const p=curBiz().prods.find(x=>x.id===b.dataset.capup), k=me.biz+":"+p.id, lv=(me.cap||{})[k]||1; if(lv>=CAP_MAX/CAP_STEP) return;
-    if(await payMoney(capUpCost(p,lv), `Etalase ${p.n} jadi ${CAP_STEP*(lv+1)}`)){ me.cap=Object.assign({},me.cap||{},{[k]:lv+1}); saveLocal(); saveProgress(); renderPanels(); } } };
+  if(b.dataset.unlock){ const p=curBiz().prods.find(x=>x.id===b.dataset.unlock); await buyMenu(p); }
+  if(b.dataset.mbuy){ const p=curBiz().prods.find(x=>x.id===b.dataset.mbuy); await buyMenu(p); }
+  if(b.dataset.capup){ const p=curBiz().prods.find(x=>x.id===b.dataset.capup); await capUp(p); } };
+// ---- beli menu / naikkan kapasitas etalase (dipakai Grosir & tombol di dalam toko) ----
+async function buyMenu(p, shelfIdx){ if(!p||menuOwned(p)) return false; if(p.lv>me.lvl){ toast(`Menu ${p.n} terbuka di Lv ${p.lv}`); return false; }
+  if(p.dia){ if(!(await payDiamond("menu_"+p.id,p.dia,p.n))) return false; }
+  else { if((await ask(`<div class="big">${p.e}</div><h3>Buka menu ${esc(p.n)}?</h3><p>Biaya buka menu <b>${rpS(p.unlock)}</b> (sekali bayar).</p><p class="mut">Jual ±${rp(baseOf(p))} · untung ±${rp(baseOf(p)-buyOf(p))} per porsi.</p>`,[{l:`Buka menu · ${rpS(p.unlock)}`},{l:"Batal",sec:true}]))!==0) return false;
+    if(!(await payMoney(p.unlock, `Menu ${p.n} terbuka`))) return false; me.menus=me.menus||{}; me.menus[me.biz]=[...new Set([...(me.menus[me.biz]||[]), p.id])]; }
+  if(shelfIdx!=null){ const d=display(); if(!d.includes(p.id)) d[shelfIdx]=p.id; }
+  afterMenuBought(p); return true; }
+const capLv = p => (me.cap||{})[me.biz+":"+p.id]||1, capMaxLv = () => CAP_MAX/CAP_STEP;
+async function capUp(p){ const lv=capLv(p); if(lv>=capMaxLv()) return false; const c=capUpCost(p,lv);
+  if((await ask(`<div class="big">⬆️</div><h3>Tingkatkan etalase ${p.e} ${esc(p.n)}?</h3><p>Kapasitas <b>${CAP_STEP*lv} → ${CAP_STEP*(lv+1)}</b> barang. Stok lebih banyak = lebih jarang kulakan.</p><p>Biaya <b>${rpS(c)}</b></p>`,[{l:`Tingkatkan · ${rpS(c)}`},{l:"Batal",sec:true}]))!==0) return false;
+  if(!(await payMoney(c, `Etalase ${p.n} jadi ${CAP_STEP*(lv+1)}`))) return false;
+  me.cap=Object.assign({},me.cap||{},{[me.biz+":"+p.id]:lv+1}); saveLocal(); saveProgress(); renderPanels(); sfx("claim"); toast(`⬆️ Etalase ${p.n} kini muat ${CAP_STEP*(lv+1)}`); return true; }
+const newMenus = () => curBiz().prods.filter(p=>!menuOwned(p) && p.lv<=me.lvl);
+// lembar etalase: muncul saat etalase / tanda di atasnya diketuk
+async function shelfSheet(i){ const d=display(), id=d[i], p=id?curBiz().prods.find(x=>x.id===id&&menuOwned(x)):null;
+  if(!p) return menuPicker(i);
+  const lv=capLv(p), n=stockOf(p.id), cap=capOf(p.id), can=lv<capMaxLv(), c=can?capUpCost(p,lv):0;
+  const opts=[...(can?[{l:`⬆️ Tingkatkan kapasitas ${cap}→${cap+CAP_STEP} · ${rpS(c)}`}]:[]), {l:"🔄 Ganti menu di etalase ini", sec:true}, {l:"📦 Kulakan di Grosir", sec:true}, {l:"Tutup", sec:true}];
+  const r=await ask(`<div class="big">${p.e}</div><h3>Etalase #${i+1}: ${esc(p.n)}</h3><p>Stok <b>${n}/${cap}</b> · jual ±${rp(price(p))} · untung ±${rp(price(p)-buyOf(p))}/porsi</p>${can?"":`<p class="mut">Kapasitas sudah maksimal (${cap}).</p>`}`, opts);
+  const k = can ? r : r+1;
+  if(k===0) await capUp(p); else if(k===1) await menuPicker(i); else if(k===2) $("bGrosir").click(); }
+async function menuPicker(i){ const d=display(), own=menusOwned().filter(p=>!d.includes(p.id)), nw=newMenus(), next=curBiz().prods.filter(p=>!p.dia&&!menuOwned(p)&&p.lv>me.lvl).sort((a,b)=>a.lv-b.lv)[0];
+  const row=(p,tag,btn)=>`<button class="pickrow" data-pk="${p.id}"><span class="e">${p.e}</span><span class="g"><b>${esc(p.n)}</b><small>${tag}</small></span><span class="pb">${btn}</span></button>`;
+  const html=`<div class="big">🗄️</div><h3>Etalase #${i+1}: pilih menu</h3>
+    ${own.length?`<div class="pickh">Menu milikmu</div>`+own.map(p=>row(p,`untung ±${rp(baseOf(p)-buyOf(p))}/porsi`,"Pajang")).join(""):""}
+    ${nw.length?`<div class="pickh">✨ Menu baru bisa dibuka</div>`+nw.map(p=>row(p,`untung ±${rp(baseOf(p)-buyOf(p))}/porsi`,p.dia?`💎 ${p.dia}`:rpS(p.unlock))).join(""):""}
+    ${!own.length&&!nw.length?`<p class="mut">Semua menu sudah dipajang. ${next?`Menu berikutnya: ${next.e} ${esc(next.n)} di Lv ${next.lv}.`:""}</p>`:next?`<p class="mut">Menu berikutnya: ${next.e} ${esc(next.n)} terbuka di Lv ${next.lv}.</p>`:""}`;
+  let pick=null; await ask(html,[{l:"Tutup",sec:true}], el=>el.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ pick=b.dataset.pk; $("modal").className="modal"; el.querySelector("[data-i]")?.click(); }));
+  if(!pick) return; const p=curBiz().prods.find(x=>x.id===pick);
+  if(menuOwned(p)){ const j=d.indexOf(p.id); if(j>=0&&j!==i) d[j]=d[i]; d[i]=p.id; saveLocal(); saveProgress(); renderPanels(); sfx("click"); toast(`${p.e} ${p.n} dipajang di etalase #${i+1}`); }
+  else await buyMenu(p, i); }
+function nextShelfSpot(){ const L=layout(), n=L.shelves.length; if(n>=SHELF_MAX) return null;
+  for(let i=0;i<40;i++){ const dp=DEF_SHELF(i), x=Math.floor(dp.x), y=Math.floor(dp.y); if(!blockedTile(x,y,"shelf:"+n)) return [x+0.5,y+0.5]; }
+  for(let y=0;y<RH-1;y++) for(let x=2;x<RW;x++) if(!blockedTile(x,y,"shelf:"+n)) return [x+0.5,y+0.5]; return null; }
 $("bizList").addEventListener("click",async e=>{ const mid=e.target.dataset?.menu; if(mid){ const p=curBiz().prods.find(x=>x.id===mid); if(await payDiamond("menu_"+mid,p.dia,p.n)) renderPanels(); return; } if(e.target.id==="bMove") relocateStart(); if(e.target.id==="bTut"){ closePanels(); if(scene==="shop") exitShop(); tutStart(true); return; } if(e.target.id==="bOut") logout(); if(e.target.id==="bRep") showReport("now"); if(e.target.id==="bRepLast") showReport("last");  if(e.target.id==="bTut"){ try{localStorage.removeItem("kc_tut")}catch(_){} tutStart(); }
   if(e.target.id==="bRef"){ const u=session.user.user_metadata.username, link=location.origin+location.pathname+"?ref="+u;
     navigator.clipboard?.writeText(`Main Kampung Cuan bareng aku! Daftar pakai kode ${u}, kita sama-sama dapat Rp 50.000: ${link}`).then(()=>toast("Link ajak teman disalin")).catch(()=>toast(link)); } });
