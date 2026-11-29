@@ -1545,7 +1545,7 @@ $("grosirList").onclick=async e=>{ const b=e.target.closest("button"); if(!b) re
     if(await payMoney(p.unlock, `Menu ${p.n} terbuka`)){ me.menus=me.menus||{}; me.menus[me.biz]=[...new Set([...(me.menus[me.biz]||[]), p.id])]; afterMenuBought(p); } }
   if(b.dataset.capup){ const p=curBiz().prods.find(x=>x.id===b.dataset.capup), k=me.biz+":"+p.id, lv=(me.cap||{})[k]||1; if(lv>=CAP_MAX/CAP_STEP) return;
     if(await payMoney(capUpCost(p,lv), `Etalase ${p.n} jadi ${CAP_STEP*(lv+1)}`)){ me.cap=Object.assign({},me.cap||{},{[k]:lv+1}); saveLocal(); saveProgress(); renderPanels(); } } };
-$("bizList").addEventListener("click",async e=>{ const mid=e.target.dataset?.menu; if(mid){ const p=curBiz().prods.find(x=>x.id===mid); if(await payDiamond("menu_"+mid,p.dia,p.n)) renderPanels(); return; } if(e.target.id==="bOut") logout(); if(e.target.id==="bRep") showReport("now"); if(e.target.id==="bRepLast") showReport("last");  if(e.target.id==="bTut"){ try{localStorage.removeItem("kc_tut")}catch(_){} tutStart(); }
+$("bizList").addEventListener("click",async e=>{ const mid=e.target.dataset?.menu; if(mid){ const p=curBiz().prods.find(x=>x.id===mid); if(await payDiamond("menu_"+mid,p.dia,p.n)) renderPanels(); return; } if(e.target.id==="bMove") relocateStart(); if(e.target.id==="bOut") logout(); if(e.target.id==="bRep") showReport("now"); if(e.target.id==="bRepLast") showReport("last");  if(e.target.id==="bTut"){ try{localStorage.removeItem("kc_tut")}catch(_){} tutStart(); }
   if(e.target.id==="bRef"){ const u=session.user.user_metadata.username, link=location.origin+location.pathname+"?ref="+u;
     navigator.clipboard?.writeText(`Main Kampung Cuan bareng aku! Daftar pakai kode ${u}, kita sama-sama dapat Rp 50.000: ${link}`).then(()=>toast("Link ajak teman disalin")).catch(()=>toast(link)); } });
 
@@ -1567,7 +1567,10 @@ async function claimPlot(id){
     const pv=$("fProv").value; if(pv!==CURRENT_PROV){ setProv(pv); others=[]; $("modal").className="modal"; CURRENT_VILLAGE=await pickVillage(); await refreshWorld(); renderPanels(); toast(`${provIcon(pv)} Pindah ke server ${pv}. Pilih kavling “Dijual” di sini.`); return; }
     if(others.some(o=>o.plot===id)){toast("Kavling sudah diambil orang lain");return}
     const r = relocating ? await serverCall("relocate_shop",{p_name:nm, p_plot:id, p_biz:biz, p_province:CURRENT_PROV, p_village:CURRENT_VILLAGE}) : await serverCall("create_shop",{p_name:nm, p_plot:id, p_biz:biz, p_ref:"", p_province:CURRENT_PROV, p_village:CURRENT_VILLAGE}); if(!r.ok) return;
-    if(relocating){ relocating=false; Object.assign(me,{stock:{}, prog:null, debts:[]}); if(!sb) Object.assign(me,{money:START_MONEY,lvl:1,xp:0,rating:0,fans:0,viral:0,day:1}); }
+    if(relocating){ relocating=false; const keepCos=me.cosmetics||[], keepItems=(me.items||[]).filter(x=>/^(skin|champ)_/.test(x));
+      for(const k of ["prog","ledger","lastLedger","staff","interior","cap","promos","regulars","streak","hypeUntil","kampungBuff","autoMin","autoOff","menus","display","layout","missionDia"]) delete me[k];
+      Object.assign(me,{stock:{}, debts:[], priceP:100, cosmetics:keepCos, cond:100});
+      if(!sb) Object.assign(me,{money:START_MONEY,lvl:1,xp:0,rating:0,fans:0,viral:0,day:1,diamonds:0,items:keepItems,shop:null}); saveProgress(); }
     if(!sb){ Object.assign(me,{name:nm, plot:id, biz, owned:[biz], province:CURRENT_PROV, village:CURRENT_VILLAGE, code:me.code||"KCDEMO1"}); }
     townPos=plotFront(id);
     $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); if(!me.look) setTimeout(()=>openProfile("char"), 600);
@@ -1634,7 +1637,7 @@ function renderPanels(){
   $("sPlayers").textContent = ss&&sb ? `${(ss.players||0).toLocaleString("id-ID")} warga · ${ss.villages||1} desa` : `${all.length} warga · 1 desa`;
   $("lvInfo").textContent = me.lvl>=MAX_LV ? `Lv ${me.lvl} (${title(me.lvl)}): level maksimal sementara. Level baru dibuka di update berikutnya.` : `Lv ${me.lvl} (${title(me.lvl)}): ${me.xp}/${xpNeed(me.lvl)} XP ke level berikutnya. Level maksimal saat ini ${MAX_LV}, gelar baru tiap 10 level.`;
   const cb = curBiz();
-  $("bizList").innerHTML = `<div class="row" style="margin:6px 0"><button class="sec" id="bRep">📊 Laporan bulan ini</button><button class="sec" id="bRepLast">📊 Bulan lalu</button><button class="sec" id="bTut">📘 Ulangi tutorial</button>${session?`<button class="sec" id="bRef">🔗 Salin link ajak teman</button><button class="sec" id="bOut">Keluar</button>`:""}</div>`
+  $("bizList").innerHTML = `<div class="row" style="margin:6px 0"><button class="sec" id="bRep">📊 Laporan bulan ini</button><button class="sec" id="bRepLast">📊 Bulan lalu</button><button class="sec" id="bMove">🔁 Pindah provinsi</button><button class="sec" id="bTut">📘 Ulangi tutorial</button>${session?`<button class="sec" id="bRef">🔗 Salin link ajak teman</button><button class="sec" id="bOut">Keluar</button>`:""}</div>`
     + `<div class="biz cur"><span class="e">${cb.e}</span><div class="g"><b>${cb.n}</b><div class="mut">Satu toko satu usaha. Naik level untuk membuka rak produk baru dan upgrade.</div></div></div>`
     + `<div class="mut" style="margin-top:8px">Menu terbuka per level (makin tinggi makin mahal & untung besar). Menu 💎 bisa dibuka dengan diamond.</div>`
     + cb.prods.map(p=>{ const lock=p.lv>me.lvl, dl=p.dia && !owns("menu_"+p.id);
@@ -1822,9 +1825,13 @@ $("scopeTabs").onclick=async e=>{ const b=e.target.closest("[data-s]"); if(!b) r
 // ================= PINDAH SERVER (mulai ulang) =================
 let relocating = false;
 async function relocateStart(){
-  const i = await ask(`<div class="big">🔁</div><h3>Pindah server provinsi?</h3><p>Satu akun hanya boleh punya satu toko di satu server. Pindah server berarti <b>membuat ulang toko</b>: uang, level, stok, dan rating kembali dari awal.</p><p class="mut">Yang tetap: 💎 diamond, dekorasi yang sudah dibeli, karakter, dan kode akun.</p>
+  const i = await ask(`<div class="big">⚠️</div><h3>Pindah provinsi?</h3><p>Satu akun hanya punya satu toko. Pindah provinsi berarti <b>akunmu di-reset total</b>: uang, level, menu, stok, etalase, karyawan, rating, dekorasi, perabot, dan diamond hasil main/hadiah <b>hilang semua</b> dan tidak bisa dikembalikan.</p>
+    <p class="mut">Yang tetap: 🎨 skin warung yang pernah kamu dapat, kosmetik karakter, 💎 diamond dari top up${sb&&session?"":" (mode lokal: diamond tidak disimpan)"}, dan kode akun.</p>
     <label class="mut">Server tujuan</label><select id="rlProv" class="sel">${provOptions(CURRENT_PROV)}</select>`, [{l:"Ya, pilih kavling di server baru"},{l:"Batal",sec:true}]);
   if(i!==0) return; const p = document.getElementById("rlProv")?.value || CURRENT_PROV;
+  if(p===me.province){ toast("Pilih provinsi lain"); return; }
+  const j = await ask(`<div class="big">🔁</div><h3>Yakin reset akun & pindah ke ${esc(p)}?</h3><p>Ketik <b>PINDAH</b> untuk melanjutkan.</p><input type="text" id="rlSure" maxlength="10" placeholder="PINDAH" style="width:100%;text-transform:uppercase">`, [{l:"Reset & pindah"},{l:"Batal",sec:true}]);
+  if(j!==0 || (document.getElementById("rlSure")?.value||"").trim().toUpperCase()!=="PINDAH"){ if(j===0) toast("Dibatalkan: ketik PINDAH untuk konfirmasi"); return; }
   relocating = true; setProv(p); others=[]; if(scene==="shop") exitShop(); me.plot=-1; CURRENT_VILLAGE=await pickVillage(); await refreshWorld();
   me.plot=-1; renderPanels(); renderHUD(); toast(`${provIcon(p)} Pilih kavling “Dijual” di ${p} untuk toko barumu`);
 }
