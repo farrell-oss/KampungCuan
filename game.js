@@ -479,7 +479,7 @@ function autoRestock(id){ // restok otomatis: isi penuh etalase saat stok <= bat
   if(restocking || !autoOn(id)) return false; const st=stockOf(id); if(st>autoMin(id)) return false;
   const p=prodsNow().find(x=>x.id===id); if(!p) return false; const n=capOf(id)-st, c=buyOf(p)*n; if(n<=0) return false;
   if(me.money<c){ if(offRun) offRun.broke=true; else if(!silentStock) notify(`💸 Restok otomatis ${p.e} ${p.n} gagal: saldo kurang ${rpS(c)}`, "bad", "auto"); return false; }
-  restocking=true; me.money-=c; if(offRun){ offRun.cost+=c; offRun.n+=n; } else today.cost+=c; L("cost",c); dAdd("restock",n); me.stock[me.biz+":"+id]=st+n; restocking=false;
+  restocking=true; me.money-=c; if(offRun){ offRun.cost+=c; offRun.n+=n; } else { today.cost+=c; L("cost",c); dAdd("restock",n); } me.stock[me.biz+":"+id]=st+n; restocking=false;
   if(offRun) return true;
   if(!silentStock && scene==="shop") notify(`🔄 Restok otomatis: +${n} ${p.e} (−${rpS(c)})`, null, "auto"); renderHUD(); return true; }
 function autoRestockAll(){ if(owns("grosir_online")) prodsNow().forEach(p=>autoRestock(p.id)); }
@@ -1732,17 +1732,24 @@ function offlineSim(){
   offRun = {cost:0, n:0, broke:false};
   try{ autoRestockAll();
   while(gm>0){ const step=Math.min(gm, 1440-clock);
+    // simpan keadaan awal hari: kalau hari ini rugi, hari itu dibatalkan (karyawan libur, offline tidak pernah rugi)
+    const snap={money:me.money, stock:{...me.stock}, day:me.day, clock, income:res.income, cogs:res.cogs||0, sold:res.sold, served:res.served, wage:res.wage, items:{...res.items}, rc:offRun.cost, rn:offRun.n};
     for(let m=0;m<step;m+=30){ const h=Math.floor((clock+m)/60)%24, curve=h<5?0.12:h<6?0.35:h<9?0.9:h<11?0.6:h<14?1.6:h<17?0.7:h<21?1.5:0.45;
       const rate=(0.12+me.rating*0.05+me.fans*0.005)*curve*0.6; let n=Math.round(rate*30*(60/288) + Math.random()*0.5); n=Math.min(n, st*4);
       for(let k=0;k<n;k++){ const pl=prodsNow().filter(p=>stockOf(p.id)>0); if(!pl.length) break; const p=pl[Math.floor(Math.random()*pl.length)];
-        if(Math.random()<chance){ const pr=price(p); me.money+=pr; res.income+=pr; res.sold++; res.served++; res.items[p.id]=(res.items[p.id]||0)+1; setStock(p.id,stockOf(p.id)-1); } } }
-    clock+=step; gm-=step;
-    if(clock>=1440){ const ox=opexToday(), o=ox.gaji+ox.sewa+ox.listrik; if(me.money<o){ clock=1439; res.stop="gaji"; break; } clock=0; res.days++; res.wage+=o; me.money-=o; me.day++; }
+        if(Math.random()<chance){ const pr=price(p); me.money+=pr; res.income+=pr; res.cogs=(res.cogs||0)+buyOf(p); res.sold++; res.served++; res.items[p.id]=(res.items[p.id]||0)+1; setStock(p.id,stockOf(p.id)-1); } } }
+    clock+=step; gm-=step; let o=0;
+    if(clock>=1440){ const ox=opexToday(); o=Math.round((ox.gaji+ox.sewa+ox.listrik)*(1440-snap.clock)/1440); }   // hari pertama yang setengah jalan: biaya dihitung sebagian
+    const dayProfit=(res.income-snap.income)-((res.cogs||0)-snap.cogs)-o;   // laba hari ini (modal barang terjual dihitung, stok baru tidak dianggap rugi)
+    if(dayProfit<0 || me.money-o<0){ // hari ini rugi → batalkan, toko tutup sampai kamu kembali
+      me.money=snap.money; me.stock=snap.stock; me.day=snap.day; clock=snap.clock; Object.assign(res,{income:snap.income, cogs:snap.cogs, sold:snap.sold, served:snap.served, wage:snap.wage, items:snap.items}); offRun.cost=snap.rc; offRun.n=snap.rn;
+      res.stop="rugi"; break; }
+    if(clock>=1440){ clock=0; res.days++; res.wage+=o; me.money-=o; me.day++; }
     if(totalStock()<=0 && !offRun.broke && !owns("grosir_online")){ res.stop="stok"; break; }
     if(totalStock()<=0 && offRun.broke){ res.stop="saldo"; break; } }
   } finally { res.restockN=offRun.n; res.restockCost=offRun.cost; offRun=null; }
   if(!res.stop && totalStock()<=0) res.stop = res.auto ? "saldo" : "stok";
-  L("income",res.income); L("sold",res.sold); L("served",res.served); L("wage",res.wage);
+  L("income",res.income); L("sold",res.sold); L("served",res.served); L("wage",res.wage); if(res.restockCost){ L("cost",res.restockCost); dAdd("restock",res.restockN); }
   dAdd("served",res.served); dAdd("sold",res.sold); dAdd("income",res.income); if(res.days) dAdd("days",res.days);
   gameMin = clock; shopOpen = totalStock()>0; res.cost=res.wage+res.restockCost; return res;
 }
@@ -1754,8 +1761,9 @@ async function showOffline(res){
   const top = Object.entries(res.items||{}).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([id,n])=>{ const p=curBiz().prods.find(z=>z.id===id); return p?`${p.e} ${esc(p.n)} ×${n}`:""; }).join(" · ");
   const empty = prodsNow().filter(p=>stockOf(p.id)<=0), rank = provList().filter(p=>weekScore(p)>0).sort((x,y)=>weekScore(y)-weekScore(x)).findIndex(p=>p.uid===me.uid)+1;
   const pj = PROJECTS[projState.idx], pjPct = pj ? Math.floor((projState.raised||0)/pj.target*100) : 100;
-  const net=res.income-res.cost, stopTxt = res.stop==="stok" ? "📦 Etalase habis, karyawan berhenti jualan. Beli <b>Restok otomatis</b> supaya toko jalan terus." : res.stop==="saldo" ? "💸 Saldo tidak cukup untuk restok otomatis, jadi jualan berhenti saat stok habis." : res.stop==="gaji" ? "💸 Saldo tidak cukup untuk gaji & sewa, jadi karyawan berhenti jualan." : res.capped ? `⏱️ Jualan offline dihitung maksimal ${OFF_MAX_H} jam nyata (${OFF_MAX_H*60/OFF_MIN_PER_DAY} hari game).` : "";
-  const sales = res.income||res.days ? `<div class="card"><div>🧑‍💼 ${res.staffN} kasir menjaga toko selama kamu pergi${res.auto?" · 🔄 restok otomatis aktif":""}</div><div class="big">${net>=0?"+":"−"}${esc(rpS(Math.abs(net)))}</div>
+  const net=res.income-res.cost, stopTxt = res.stop==="stok" ? "📦 Etalase habis, karyawan berhenti jualan. Beli <b>Restok otomatis</b> supaya toko jalan terus." : res.stop==="saldo" ? "💸 Saldo tidak cukup untuk restok otomatis, jadi jualan berhenti saat stok habis." : res.stop==="rugi" ? "😴 Penjualan sedang sepi dan hasilnya tidak menutup gaji, sewa & listrik, jadi karyawan menutup toko supaya kamu tidak rugi. Tambah menu, etalase, dan stok supaya jualan offline lebih untung." : res.capped ? `⏱️ Jualan offline dihitung maksimal ${OFF_MAX_H} jam nyata (${OFF_MAX_H*60/OFF_MIN_PER_DAY} hari game).` : "";
+  const sales = res.stop==="rugi" && !res.income ? `<div class="card"><div>😴 Karyawan menutup toko selama kamu pergi</div><div class="mut">Penjualan sedang sepi dan tidak menutup gaji, sewa & listrik, jadi toko ditutup supaya kamu tidak rugi. Tambah menu, etalase, dan stok supaya jualan offline lebih untung.</div></div>`
+    : res.income||res.days ? `<div class="card"><div>🧑‍💼 ${res.staffN} kasir menjaga toko selama kamu pergi${res.auto?" · 🔄 restok otomatis aktif":""}</div><div class="big">${net>=0?"+":"−"}${esc(rpS(Math.abs(net)))}</div>
       <div>${res.days} hari game berjalan</div><div>${res.served} pembeli · omzet ${esc(rpS(res.income))}</div>
       <div>Gaji, sewa & listrik ${esc(rpS(res.wage))}${res.restockN?` · restok otomatis ${res.restockN} barang (${esc(rpS(res.restockCost))})`:""}</div>${top?`<div style="opacity:.9;font-size:13px">Terlaris: ${top}</div>`:""}</div>${stopTxt?`<p class="mut">${stopTxt}</p>`:""}`
     : `<div class="card"><div>🔒 Tokomu tutup selama kamu pergi</div><div class="mut">${!res.staffN?(me.lvl>=5?"Belum ada kasir. Rekrut karyawan di menu Toko supaya tetap jualan saat kamu offline.":"Di Lv 5 kamu bisa merekrut kasir supaya toko tetap jualan saat kamu offline."):"Etalase kosong, tidak ada yang bisa dijual."}</div></div>`;
