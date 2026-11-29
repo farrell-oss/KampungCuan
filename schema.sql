@@ -1692,3 +1692,9 @@ begin
 end $$;
 revoke all on function public.dev_reset(boolean) from public, anon;
 grant execute on function public.dev_reset(boolean) to authenticated;
+
+-- =====================================================================
+-- Kampung Cuan v14: pindah server dimatikan. Setelah akun membuat toko, provinsinya tetap.
+-- Aman dijalankan ulang.
+-- =====================================================================
+revoke all on function public.relocate_shop(text,int,text,text,int) from public, anon, authenticated;
