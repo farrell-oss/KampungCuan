@@ -1658,7 +1658,7 @@ function npcList(){ const key=CURRENT_PROV+":"+CURRENT_VILLAGE; if(key!==npcKey)
 async function npcCard(o){ const b=BIZ.find(x=>x.id===o.biz)||BIZ[0], sk=skinById(o.shop.skin);
   await ask(`<div class="big">${b.e}</div><h3>${esc(o.name)}</h3><p class="mut">🤖 Warga NPC · ${esc(b.n)} · Lv ${o.lvl}</p>
     ${sk?`<div class="card" style="text-align:left"><b>${esc(sk.n)}</b><div class="mut">Skin edisi terbatas <b>${BULAN[sk.month]}</b>. Akan dijual di Hias toko selama bulan ${BULAN[sk.month]} saja, harga 💎 ${SKIN_PRICE.toLocaleString("id-ID")}. Bikin pembeli ${Math.round(SKIN_PATIENCE*100)}% lebih sabar.</div></div>`:`<p>Warung tetangga yang meramaikan kampung. Ajak temanmu buka warung asli di sini!</p>`}
-    <p class="mut">Warung NPC bukan pemain dan tidak ikut peringkat. Kavlingnya tetap bisa dibeli pemain baru.</p>`, [{l:"Tutup"}]); }
+    <p class="mut">Warung NPC bukan pemain dan tidak ikut peringkat. Mampir ke sini tetap dihitung untuk misi "mampir ke toko tetangga".</p>`, [{l:"🚪 Masuk untuk mampir"},{l:"Tutup",sec:true}]).then(i=>{ if(i===0){ enterShop(o); dAdd("visits",1); toast(`Mampir ke ${o.name} 👋`); } }); }
 async function visitCard(o){
   const b = BIZ.find(x=>x.id===o.biz)||BIZ[0]; const lk = likesCount[o.uid]||0;
   const i = await ask(`<div class="big">${b.e}</div><h3>${esc(o.name)}</h3><p class="mut">${esc(b.n)} · Lv ${Number(o.lvl)||1} · ${esc(title(Number(o.lvl)||1))}</p>
@@ -1668,7 +1668,7 @@ async function visitCard(o){
   if(i===0){ enterShop(o); dAdd("visits",1); }
 }
 async function likeVisited(){
-  const o=visiting; if(!o) return;
+  const o=visiting; if(!o) return; if(o.npc){ toast("Warung NPC tidak bisa diberi 👍. Mampirmu sudah dihitung untuk misi."); return; }
   const can = (!sb||session) && me.plot>=0 && me.lvl>=3 && !(me.likeDay===todayStr() && (me.liked.includes(o.uid) || me.liked.length>=3));
   if(!can){ toast(me.lvl<3?"Kasih 👍 terbuka di Lv 3":"Sudah memberi 👍 / jatah hari ini habis"); return; }
   const r = await serverCall("like_shop",{p_target:o.uid}); if(!r.ok) return;
