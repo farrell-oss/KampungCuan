@@ -25,3 +25,9 @@ Ubah `SEASON` di `config.js` (nama, target pemain Lv 10, target uang). Batas 500
 - Pilihan pembeli spesial hari ini: `select * from choice_stats where day = current_date;`
 - Progres season: `select * from season_stats;`
 - Top 10 terkaya: `select name, lvl, money from players order by money desc limit 10;`
+
+## Versi
+- **Publik (branch `main`)**: angka bulat. Sekarang **v2** (semua pembaruan sebelumnya digabung).
+- **Testing (branch `testing`)**: v2.1, v2.2, … tiap ada perubahan baru.
+- **Rilis ke publik**: naik ke angka bulat berikutnya (v3), lalu testing lanjut v3.1, v3.2, …
+- `schema.sql` = database lengkap terbaru. `patch-v3.sql` = perubahan database yang dijalankan sekali saat rilis v3 (dihapus/digabung setelah rilis).

@@ -1,4 +1,4 @@
--- v21: satu warung per petak jalan, 25 pemain per desa (sisa kavling diisi NPC di klien)
+-- patch-v3: perubahan database yang ikut rilis publik v3 (sedang diuji di testing v2.1+). Jalankan sekali di database publik saat rilis v3.
 -- Kavling sah = tengah sisi depan (selatan & timur) tiap blok, area 4..44, bukan alun-alun. Sama persis dengan PLOTS di game.js.
 create or replace function public.valid_plot(p int) returns boolean language sql immutable as $$
   select p between 0 and 2400

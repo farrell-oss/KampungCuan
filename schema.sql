@@ -1887,8 +1887,8 @@ begin
 end $$;
 revoke all on function public.close_month_national() from public, anon, authenticated;
 
--- ===================== v21 =====================
--- v21: satu warung per petak jalan, 25 pemain per desa (sisa kavling diisi NPC di klien)
+-- ===================== v3 (testing v2.1) =====================
+-- v3: satu warung per petak jalan, 25 pemain per desa (sisa kavling diisi NPC di klien)
 -- Kavling sah = tengah sisi depan (selatan & timur) tiap blok, area 4..44, bukan alun-alun. Sama persis dengan PLOTS di game.js.
 create or replace function public.valid_plot(p int) returns boolean language sql immutable as $$
   select p between 0 and 2400

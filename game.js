@@ -1,3 +1,5 @@
+// Versi game: publik = angka bulat (v2, v3, ...), testing = v2.1, v2.2, ... ; saat rilis ke publik naik ke angka bulat berikutnya.
+const APP_VER = "2.1";
 {
 // ================= DATA =================
 // d = jenis etalase: rak, kulkas, kaca, panci, grill, keranjang, gantung, tabung
@@ -899,7 +901,7 @@ function kasirFloat(t){ const el=$("kasir"); if(!el) return; const r=el.getBound
 function txCard(w, dr){ const el=$("txCard"); if(!el) return; txT=3.2;
   el.innerHTML=`${uimg(w.fem?"happy_girl":"x_happy","txf")}<b>Transaksi Berhasil!</b><div class="row2"><span>${esc(w.name)}</span><span>${ordGot(w)} item</span></div><div class="row2"><span>Total Pendapatan</span><b class="num">+${rpS(w.paid||0)}</b></div>${w.tipP?`<div class="row2"><span>Tip pelayanan</span><b class="num">+${rpS(w.tipP)}</b></div>`:""}${Math.abs(dr)>=0.005?`<div class="row2"><span>Rating Warung</span><b>${dr>0?"+":""}${dr.toFixed(2)} ⭐</b></div>`:""}<button class="go txok" data-txok="1">Oke</button>`;
   el.className="txcard on"; }
-$("txCard").addEventListener("click", e=>{ if(e.target.closest("[data-txok]")){ txT=0; $("txCard").className="txcard"; } });
+$("txCard").addEventListener("pointerdown", e=>{ e.preventDefault(); txT=0; $("txCard").className="txcard"; });   // ketuk kartu atau tombol Oke = tutup
 // ---- mini game pelanggan rewel ----
 function startRewel(w){ w.miniDone=true; const pl=prodsNow(); const open=w.order.filter(o=>o.got<o.need);
   const complain = open.length && Math.random()<0.5; let good;
@@ -2009,6 +2011,7 @@ function renderPanels(){
   $("lvInfo").textContent = me.lvl>=MAX_LV ? `Lv ${me.lvl} (${title(me.lvl)}): level maksimal sementara. Level baru dibuka di update berikutnya.` : `Lv ${me.lvl} (${title(me.lvl)}): ${me.xp}/${xpNeed(me.lvl)} XP ke level berikutnya. Level maksimal saat ini ${MAX_LV}, gelar baru tiap 10 level.`;
   const cb = curBiz();
   $("bizList").innerHTML = `<div class="row" style="margin:6px 0"><button class="sec" id="bRep">📊 Laporan bulan ini</button><button class="sec" id="bRepLast">📊 Bulan lalu</button><button class="sec" id="bMove">🔁 Pindah provinsi</button><button class="sec" id="bTut">🎓 Ulangi tutorial</button><button class="sec" id="bTut">📘 Ulangi tutorial</button>${session?`<button class="sec" id="bRef">🔗 Salin link ajak teman</button><button class="sec" id="bOut">Keluar</button>`:""}</div>`
+  $("bizList").insertAdjacentHTML("beforeend", `<p class="mut" style="text-align:center;margin-top:10px">Kampung Cuan v${APP_VER}</p>`);
     + `<div class="biz cur"><span class="e">${cb.e}</span><div class="g"><b>${cb.n}</b><div class="mut">Satu toko satu usaha. Naik level untuk membuka rak produk baru dan upgrade.</div></div></div>`
     + `<div class="mut" style="margin-top:8px">Menu terbuka per level (makin tinggi makin mahal & untung besar). Menu 💎 bisa dibuka dengan diamond.</div>`
     + cb.prods.map(p=>{ const lock=p.lv>me.lvl, dl=p.dia && !owns("menu_"+p.id);
@@ -2916,7 +2919,7 @@ function applyRow(data){ const pend = today.income - today.cost; Object.assign(m
 setInterval(()=>{ if(sb&&session&&!document.hidden) sb.rpc("heartbeat").then(()=>{},()=>{}); }, 60000);
 
 // ================= BOOT =================
-if(CFG.ENV==="test"){ const b=document.createElement("div"); b.className="testbar"; b.textContent="🧪 SERVER TESTING · progres tidak dihitung di server publik"; document.body.appendChild(b); }
+if(CFG.ENV==="test"){ const b=document.createElement("div"); b.className="testbar"; b.textContent=`🧪 SERVER TESTING · v${APP_VER} · progres tidak dihitung di server publik`; document.body.appendChild(b); }
 function showNews(){ const el=$("news"); if(!el) return; el.innerHTML = `<b>📰 Kabar kampung · Hari ${me.day}:</b> ${esc(NEWS_TODAY.t)}<div class="mut">${DAY_EVENT?`${DAY_EVENT.e} <b>${esc(DAY_EVENT.t)}</b> jam ${fmtHM(DAY_EVENT.from)}–${fmtHM(DAY_EVENT.to)} · `:""}🗣️ ${esc(NEWS_TODAY.gosip)}</div>`;
   if(scene==="town") el.style.display=""; clearTimeout(showNews.h); showNews.h=setTimeout(()=>el.style.display="none", 12000); }
 showNews(); $("news").onclick=()=>$("news").style.display="none";

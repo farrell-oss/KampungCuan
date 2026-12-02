@@ -601,21 +601,29 @@ button.kpill{font-size:16px;padding-right:6px}
 .thcard .thopts button{min-height:52px;font:900 22px 'Baloo 2',Nunito;color:var(--kc-ink,#4a2e14);text-shadow:none;background:linear-gradient(#fffdf8,#fbeed4);border:2px solid #efd2a0;box-shadow:0 4px 0 #dcb57a;border-radius:14px}
 .thcard .thopts button.no{background:#ffe0dd;border-color:#e8463c}
 .thcard .rwbar{position:absolute;left:18px;right:18px;bottom:5px;height:5px;border-radius:4px;background:#e9e1f0;overflow:hidden}.thcard .rwbar i{display:block;height:100%;background:#6d5a80;transition:width .25s linear}
+
+/* v2.1: rating menempel di bawah profil, kartu transaksi bisa diketuk */
+.txcard.on{pointer-events:auto;cursor:pointer}
+.hleft{display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}.hleft>*{pointer-events:auto}
+.hleft .rcard{position:static!important;margin-left:8px}
+@media (max-width:600px){ .hleft{gap:3px} .hleft .rcard{margin-left:4px} }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div class="hud">
+  <div class="hleft">
   <div class="note profile">
     <div class="kav"><canvas id="hAvatar" width="56" height="56" title="Profil & karakter" role="button" aria-label="Buka profil"></canvas><b class="lvb" id="hLvB">1</b></div>
     <div class="pinfo"><div class="pname" id="hName">Tamu</div><div class="ptitle"><img src="assets/ui/star.webp" alt="" draggable="false"><span id="hTitle">Rintisan</span><span class="tsep"> · </span>Lv <b id="hLv">1</b></div><div class="xp"><i id="hXp"></i><span id="hXpT"></span></div></div>
+  </div>
+  <div class="rcard" id="hRateCard"><img src="assets/ui/star.webp" alt="" draggable="false"><div class="rg"><small>Rating Warung</small><b><span id="hRating">3.0</span><i id="hRateTr"></i></b></div><div class="rs"><span>❤️ <b id="hFans">0</b></span><span>🔥 <b id="hViral">0</b></span></div></div>
   </div>
   <div class="note stats">
     <div class="kpill"><img src="assets/ui/coin.webp" alt="" draggable="false"><b class="money num" id="hMoney">Rp 0</b></div>
     <button class="kpill dia" id="hDiamond" aria-label="Diamond dan top up"><img src="assets/ui/diamond.webp" alt="" draggable="false"><b id="hDia">0</b><span class="kplus">+</span></button>
   </div>
   <div class="note clock"><div class="clockbig" id="hClock">Hari 1 · 00.00</div><div class="mini"><span id="hWeather">☀️</span> · <span id="hMode">lokal</span></div></div>
-  <div class="rcard" id="hRateCard"><img src="assets/ui/star.webp" alt="" draggable="false"><div class="rg"><small>Rating Warung</small><b><span id="hRating">3.0</span><i id="hRateTr"></i></b></div><div class="rs"><span>❤️ <b id="hFans">0</b></span><span>🔥 <b id="hViral">0</b></span></div></div>
 </div>
 <button class="mtrack" id="mTrack" style="display:none"></button>
 <div class="notes" id="notes" aria-live="polite"></div>
