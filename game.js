@@ -1,5 +1,5 @@
 // Versi game: publik = angka bulat (v2, v3, ...), testing = v2.1, v2.2, ... ; saat rilis ke publik naik ke angka bulat berikutnya.
-const APP_VER = "3", APP_BUILD = 3;   // build naik tiap rilis ulang dengan nomor versi yang sama
+const APP_VER = "3", APP_BUILD = 4;   // build naik tiap rilis ulang dengan nomor versi yang sama
 {
 // ================= DATA =================
 // d = jenis etalase: rak, kulkas, kaca, panci, grill, keranjang, gantung, tabung
@@ -2178,8 +2178,8 @@ async function claimMonthPrize(){ if(!(sb&&session)) return; try{ const {data}=a
   await ask(`<div class="big">${["👑","🥈","🥉"][data.rank-1]||"🏅"}</div><h3>Juara Nasional #${data.rank} bulan ${esc((BULAN[+String(data.month).slice(5,7)-1]||"")+" "+String(data.month).slice(0,4))}!</h3><p>Omzet sebulanmu ${rpS(data.income)}, peringkat ${data.rank} dari semua provinsi.</p><p class="big num">+${rpS(data.money_prize)} · 💎 ${data.diamonds}</p><p>✨ Skin warung juara <b>${esc(skinById(data.skin)?.n||"")}</b> sudah masuk koleksi (Hias → Bentuk & skin).</p>`,[{l:"Ambil hadiah 🎉"}]); sfx("claim"); } }catch(e){} }
 function weekScore(p){ if(p.uid===me.uid || p===me) return (P("w").c.income)||0; return p.week_key===keyWeek() ? (p.week_income||0) : 0; }
 const AWARDS_OLD = [{r:"#1",i:"👑",t:"Juragan Utama",p:"Nama terpampang di Balai Kota + 💎 300 di akhir bulan"},{r:"#2",i:"🥈",t:"Juragan Perak",p:"💎 200 di akhir bulan"},{r:"#3",i:"🥉",t:"Juragan Perunggu",p:"💎 100 di akhir bulan"},{r:"#4–10",i:"🏅",t:"Juragan Top 10",p:"💎 30 + lencana Top 10"}];
-const AWARDS = [{r:"#1",i:"👑",t:"Juara minggu ini",p:"Rp 10.000.000 + 💎500 + nama di Papan Juara"},{r:"#2",i:"🥈",t:"Runner-up",p:"Rp 7.500.000 + 💎350"},{r:"#3",i:"🥉",t:"Peringkat 3",p:"Rp 5.000.000 + 💎250"},{r:"#4–10",i:"🏅",t:"Top 10",p:"Rp 2.000.000 + 💎175"},{r:"#11–100",i:"🎗️",t:"Top 100",p:"Rp 500.000 + 💎125"}];
-const PRIZE = rk => rk===1?[10000000,500]:rk===2?[7500000,350]:rk===3?[5000000,250]:rk<=10?[2000000,175]:rk<=100?[500000,125]:[0,0];
+const AWARDS = [{r:"#1",i:"👑",t:"Juara minggu ini",p:"Rp 10.000.000 + 💎500 + nama di Papan Juara"},{r:"#2",i:"🥈",t:"Runner-up",p:"Rp 7.500.000 + 💎350"},{r:"#3",i:"🥉",t:"Peringkat 3",p:"Rp 5.000.000 + 💎250"},{r:"#4–10",i:"🏅",t:"Top 10",p:"Rp 2.000.000 + 💎175"},{r:"#11–100",i:"🎗️",t:"Top 100",p:"Rp 500.000 + 💎50"}];
+const PRIZE = rk => rk===1?[10000000,500]:rk===2?[7500000,350]:rk===3?[5000000,250]:rk<=10?[2000000,175]:rk<=100?[500000,50]:[0,0];
 function prizeFor(rk){ const [m,d]=PRIZE(rk); return m?`🎁 ${rpS(m)}${d?` + 💎${d}`:""}`:""; }
 let lastWinners=[];
 async function loadWinners(){ if(!sb) return; try{ const {data}=await sb.from("weekly_winners").select("*").eq("province",CURRENT_PROV).order("week",{ascending:false}).order("rank").limit(3); lastWinners=data||[]; }catch(e){} }
