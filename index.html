@@ -607,6 +607,9 @@ button.kpill{font-size:16px;padding-right:6px}
 .hleft{display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}.hleft>*{pointer-events:auto}
 .hleft .rcard{position:static!important;margin-left:8px}
 @media (max-width:600px){ .hleft{gap:3px} .hleft .rcard{margin-left:4px} }
+
+.updbar{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);width:min(460px,calc(100% - 16px));display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;background:linear-gradient(#fffdf8,#fbefd8);border:3px solid #8cc469;border-radius:18px;box-shadow:0 5px 0 #6aa84f,0 14px 30px #0005;font:700 13.5px Nunito;color:#4a2e14;animation:kpop .3s}
+.updbar span{flex:1 1 180px}.updbar{flex-wrap:wrap}.updbar button{flex:1 0 auto}.updbar small{display:block;font-weight:600;color:#7a5a3a}.updbar button{min-height:40px;padding:6px 12px;white-space:nowrap}
 </style>
 </head>
 <body>

@@ -27,7 +27,8 @@ Ubah `SEASON` di `config.js` (nama, target pemain Lv 10, target uang). Batas 500
 - Top 10 terkaya: `select name, lvl, money from players order by money desc limit 10;`
 
 ## Versi
-- **Publik (branch `main`)**: angka bulat. Sekarang **v2** (semua pembaruan sebelumnya digabung).
-- **Testing (branch `testing`)**: v2.1, v2.2, … tiap ada perubahan baru.
-- **Rilis ke publik**: naik ke angka bulat berikutnya (v3), lalu testing lanjut v3.1, v3.2, …
+- **Publik (branch `main`)**: angka bulat. Sekarang **v3**.
+- **Testing (branch `testing`)**: v3.1, v3.2, … tiap ada perubahan baru.
+- **Rilis ke publik**: naik ke angka bulat berikutnya (v4), lalu testing lanjut v4.1, …
 - `schema.sql` = database lengkap terbaru. `patch-v3.sql` = perubahan database yang dijalankan sekali saat rilis v3 (dihapus/digabung setelah rilis).
+- Saat versi naik, ubah `APP_VER` di `game.js`, `C` di `sw.js`, dan `v` di `version.json` (memicu notifikasi "update tersedia" + tombol Mulai ulang di game).

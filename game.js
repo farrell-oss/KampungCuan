@@ -1,5 +1,5 @@
 // Versi game: publik = angka bulat (v2, v3, ...), testing = v2.1, v2.2, ... ; saat rilis ke publik naik ke angka bulat berikutnya.
-const APP_VER = "2.1";
+const APP_VER = "3";
 {
 // ================= DATA =================
 // d = jenis etalase: rak, kulkas, kaca, panci, grill, keranjang, gantung, tabung
@@ -2573,6 +2573,14 @@ let deferredInstall=null;
 addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferredInstall=e; $("bInstall").style.display=""; });
 $("bInstall").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); deferredInstall=null; $("bInstall").style.display="none"; };
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ---- pemberitahuan update: cek version.json, tawarkan mulai ulang (penting untuk yang memasang game sebagai aplikasi)
+let updShown=false;
+async function checkUpdate(){ if(updShown || location.protocol!=="https:") return; try{ const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const j=await r.json();
+  if(j && j.v && String(j.v)!==APP_VER){ updShown=true; const b=document.createElement("div"); b.className="updbar"; b.innerHTML=`<span>🎉 <b>Kampung Cuan v${esc(String(j.v))}</b> sudah tersedia!${j.note?`<small>${esc(j.note)}</small>`:""}</span><button id="bUpd">🔄 Mulai ulang</button><button class="sec" id="bUpdX" aria-label="Nanti">Nanti</button>`; document.body.appendChild(b);
+    $("bUpd").onclick=async()=>{ $("bUpd").disabled=true; $("bUpd").textContent="Memperbarui…"; try{ saveLocal(); await Promise.race([saveProgress(), new Promise(r=>setTimeout(r,2500))]); }catch(e){}
+      try{ const reg=await navigator.serviceWorker?.getRegistration(); if(reg) await reg.update(); }catch(e){} location.reload(); };
+    $("bUpdX").onclick=()=>{ b.remove(); setTimeout(()=>{ updShown=false; }, 15*60*1000); }; } }catch(e){} }
+setTimeout(checkUpdate, 8000); setInterval(checkUpdate, 3*60*1000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
 
 // ================= SUARA & MUSIK (WebAudio, tanpa file) =================
 const AUD = (()=>{ const d={music:0.7, sfx:0.8, vib:true}; try{ Object.assign(d, JSON.parse(localStorage.getItem("kc_audio")||"{}")); }catch(e){} return d; })();
