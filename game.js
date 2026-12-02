@@ -801,7 +801,7 @@ function chibiFace(look, fem){ const L=look||{};
   return pick(set); }
 function leave(w, bubble){ w.state="out"; w.bubble=bubble; w.bt=1.6; w.tx=DOOR.x; w.ty=DOOR.y; }
 // Kasir 1 selalu dilayani pemain (interaktif). Kasir 2 & 3 = karyawan NPC (otomatis), maksimal 2.
-const NPC_KASIR_MAX = 2, NPC_KASIR_LV = [5, 15];
+const NPC_KASIR_MAX = 2, NPC_KASIR_LV = [10, 25];
 function staff(){ return (me.staff||[]).slice(0, NPC_KASIR_MAX); }
 function counterCount(){ return 1 + staff().length; }
 function openCounters(){ return [0, ...staff().map((_,i)=>i+1)]; }
@@ -2094,7 +2094,7 @@ async function showOffline(res){
     : res.income||res.days ? `<div class="card"><div>🧑‍💼 ${res.staffN} kasir menjaga toko selama kamu pergi${res.auto?" · 🔄 restok otomatis aktif":""}</div><div class="big">${net>=0?"+":"−"}${esc(rpS(Math.abs(net)))}</div>
       <div>${res.days} hari game berjalan</div><div>${res.served} pembeli · omzet ${esc(rpS(res.income))}</div>
       <div>Gaji, sewa & listrik ${esc(rpS(res.wage))}${res.restockN?` · restok otomatis ${res.restockN} barang (${esc(rpS(res.restockCost))})`:""}</div>${top?`<div style="opacity:.9;font-size:13px">Terlaris: ${top}</div>`:""}</div>${stopTxt?`<p class="mut">${stopTxt}</p>`:""}`
-    : `<div class="card"><div>🔒 Tokomu tutup selama kamu pergi</div><div class="mut">${!res.staffN?(me.lvl>=5?"Belum ada kasir. Rekrut karyawan di menu Toko supaya tetap jualan saat kamu offline.":"Di Lv 5 kamu bisa merekrut kasir supaya toko tetap jualan saat kamu offline."):"Etalase kosong, tidak ada yang bisa dijual."}</div></div>`;
+    : `<div class="card"><div>🔒 Tokomu tutup selama kamu pergi</div><div class="mut">${!res.staffN?(me.lvl>=NPC_KASIR_LV[0]?"Belum ada kasir NPC. Rekrut karyawan di menu Kelola supaya tetap jualan saat kamu offline.":`Di Lv ${NPC_KASIR_LV[0]} kamu bisa merekrut kasir NPC supaya toko tetap jualan saat kamu offline.`):"Etalase kosong, tidak ada yang bisa dijual."}</div></div>`;
   const rows = [
     res.newDay ? `📋 <b>Misi harian baru</b> sudah tersedia` : "",
     loginClaimable() ? `📅 Hadiah login harian <b>hari ke-${loginInfo().count+1}</b> menunggu di Misi` : "",
