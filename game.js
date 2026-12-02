@@ -1882,7 +1882,7 @@ async function claimPlot(id){
       if(!sb) Object.assign(me,{money:START_MONEY,lvl:1,xp:0,rating:0,fans:0,viral:0,day:1,diamonds:0,items:keepItems,shop:null}); saveProgress(); }
     if(!sb){ Object.assign(me,{name:nm, plot:id, biz, owned:[biz], province:CURRENT_PROV, village:CURRENT_VILLAGE, code:me.code||"KCDEMO1"}); }
     townPos=plotFront(id);
-    $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); if(!me.look) setTimeout(()=>openProfile("char"), 600);
+    $("modal").className="modal"; saveLocal(); renderHUD(); renderPanels(); toast("Toko resmi dibuka! Ke Grosir dulu untuk kulakan 🚚"); closePanels(); setTimeout(()=>{ if(tutStep<0 && !tutDone()) tutStart(); else if(tutStep>=0){ window.tutTick&&tutTick(); } }, 400);
     const refc=(session?.user?.user_metadata?.ref||"").toUpperCase(); if(sb&&session&&/^KC[A-Z0-9]{6}$/.test(refc)) redeemRef(refc, true); };
 }
 // ================= WARUNG NPC (meramaikan kota yang masih sepi; acak tiap login, bukan pemain) =================
