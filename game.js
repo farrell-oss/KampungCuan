@@ -600,7 +600,9 @@ const cond = () => me.cond==null ? 100 : me.cond;
 const condSpeed = () => cond()>=60 ? 1 : cond()>=30 ? 0.8 : 0.6;
 const condPatience = () => 0.8 + 0.2*cond()/100;
 const serviceCost = () => Math.round((100-cond())*(8000+2000*prodsNow().length)/1000)*1000;
-async function closeDay(auto){
+var lastCall=0;
+function pendingCustomers(){ return walkers.filter(w=>["in","browse","queue"].includes(w.state)).length + (thief?1:0); }
+async function closeDay(auto){ lastCall=0;
   if(closing) return; closing = true; const wasOpen = shopOpen; shopOpen = false; paused = true;
   walkers.forEach(w=>{ if(w.state!=="out") leave(w,null); }); queue=[]; renderServe(); $("bCatch").style.display="none";
   settleDebts();
@@ -1017,9 +1019,14 @@ function tick(now){
   const dt = Math.min(0.1,(now-last)/1000); last = now;
   if(!paused && $("modal").className!=="modal on"){
     if(shopOpen) gameMin += dt*4.8; // jam hanya berjalan saat toko buka · 5 menit nyata = 1 hari game
-    if(gameMin >= 24*60){ gameMin = 24*60-0.01; closeDay(true); }
+    if(gameMin >= 24*60){ gameMin = 24*60-0.01;
+      // jam tutup: tunggu pembeli yang masih di dalam sampai dilayani atau kesabarannya habis
+      const left = pendingCustomers();
+      if(left>0 && scene==="shop" && !visiting && (lastCall||0) < 120){ if(!lastCall){ lastCall=0.001; notify(`🌙 Jam tutup! Layani ${left} pembeli yang tersisa dulu, hari berikutnya mulai setelah mereka selesai.`, "bell"); } lastCall+=dt; }
+      else if(left>0 && scene!=="shop" && staff().length && (lastCall||0) < 120){ lastCall=(lastCall||0.001)+dt; }
+      else { lastCall=0; closeDay(true); } }
     checkMonthRollover();
-    if(shopOpen){
+    if(shopOpen && !lastCall){
       const h = Math.floor(gameMin/60), curve = h<5?0.45: h<6?0.6: h<9?1.0: h<11?0.75: h<14?1.6: h<17?0.85: h<21?1.5: 0.7;
       const mult = NEWS_TODAY.m[String(weightOf())]||1, ev = dayEventMult();
       // dasar sengaja pelan supaya promosi, rating & penggemar terasa pengaruhnya
@@ -1946,7 +1953,7 @@ async function likeVisited(){
 }
 $("bLike").onclick=likeVisited;
 
-function renderClock(){ const h=Math.floor(gameMin/60), m=Math.floor(gameMin%60); $("hClock").textContent=`Hari ${me.day} · ${String(h).padStart(2,"0")}.${String(m).padStart(2,"0")}`+(shopOpen?" 🟢":" ⏸"); }
+function renderClock(){ const h=Math.floor(gameMin/60), m=Math.floor(gameMin%60); $("hClock").textContent = lastCall ? `Hari ${me.day} · tutup ⏳ ${pendingCustomers()} pembeli` : `Hari ${me.day} · ${String(h).padStart(2,"0")}.${String(m).padStart(2,"0")}`+(shopOpen?" 🟢":" ⏸"); }
 var hudRate=null;
 function renderHUD(){
   $("hDia").textContent = me.diamonds;
