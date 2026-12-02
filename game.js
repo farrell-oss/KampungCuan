@@ -110,7 +110,7 @@ const WAGE = 200000, HIRE = 1000000;
 const STAFF_LV = [
   {spd:2.6, perk:"Melayani pembeli biasa"},
   {spd:2.1, perk:"Melayani lebih cepat"},
-  {spd:1.7, perk:"Bisa melayani pembeli rewel (70% berhasil)"},
+  {spd:1.7, perk:"Melayani lebih cepat lagi"},
   {spd:1.4, perk:"Pembeli di antreannya +15% lebih sabar"},
   {spd:1.1, perk:"Tip +10% & tangkap maling 80%"}];
 const STAFF_SPEED = lv => STAFF_LV[clamp((lv||1)-1,0,4)].spd;       // detik per pembeli
@@ -215,7 +215,6 @@ SPECIALS.push(
     {l:"Bayar saja", f:s=>({cost:10000, msg:"Iuran lunas"})},
     {l:"Nanti dulu", f:s=>({rating:-0.08, msg:"Sampah depan toko menumpuk… ⭐↓"})}]});
 const TIPS = {special:"💡 <b>Pembeli spesial!</b> Pilih jawabanmu. Tiap pilihan memengaruhi uang, rating, penggemar, atau viral. Tidak ada jawaban yang selalu benar.",
-  rewel:"💡 <b>Pesanan khusus!</b> Baca permintaannya, lalu pilih pesanan yang sama persis sebelum waktunya habis. Benar = tip besar.",
   thief:"🚨 <b>Ada maling!</b> Ketuk tombol <b>TANGKAP MALING</b> (atau ketuk malingnya) beberapa kali dengan cepat sebelum dia kabur lewat pintu. Kasir level 5 bisa membantu."};
 function drawPortrait(c, look){ if(!c) return; const g=c.getContext("2d"); g.fillStyle="#fff1d6"; g.beginPath(); g.arc(60,60,58,0,7); g.fill();
   const kz=cam.z; cam.z=1; try{ withCtx(g,()=>person(60,look.kid?150:162,3.4,look,0,false)); } finally { cam.z=kz; } }
@@ -295,7 +294,7 @@ function setProv(p){ CURRENT_PROV=p; try{localStorage.setItem("kc_prov",p)}catch
 async function gotoProv(p){ setProv(p); others=[]; provTop=[]; villageStats=[]; CURRENT_VILLAGE = (me.plot>=0&&me.province===p) ? (me.village||1) : await pickVillage(); await queueGate(); await refreshWorld(); }
 const provOptions = sel => PROVINCES.map(([n,i])=>`<option value="${n}" ${n===sel?"selected":""}>${i} ${n}</option>`).join("");
 const SEASON = CFG.SEASON || {name:"Musim Cuan #1", targetPlayersLv10:200, targetMoney:5e9, capacity:500};
-function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2400)}
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2400)}
 
 // ================= DUNIA KOTA (open world) =================
 const N = 49, TW = 64, TH = 32;
@@ -385,7 +384,7 @@ async function afterLogin(){
 }
 const toEmail = u => u.toLowerCase()+"@pemain.kampungcuan.id";
 function showAuth(mode, then){
-  $("mbox").innerHTML = `<div class="big">🏘️</div><h3>Kampung Cuan</h3><p class="mut">Warung online, tetanggamu pemain asli</p>
+  $("mbox").innerHTML = `<div class="big"><img src="assets/ui/logo.webp" alt="Kampung Cuan" style="width:220px;max-width:70%"></div><p class="mut">Warung online, tetanggamu pemain asli</p>
    <div class="tabs" style="justify-content:center"><button id="aD" class="${mode==="daftar"?"":"sec"}">Daftar</button><button id="aM" class="${mode==="masuk"?"":"sec"}">Masuk</button></div>
    <label class="mut">Username</label><input type="text" id="aU" maxlength="20" autocomplete="username" placeholder="contoh: warungrini">
    <label class="mut">Password</label><input type="text" id="aP" maxlength="64" autocomplete="${mode==="daftar"?"new-password":"current-password"}" style="-webkit-text-security:disc" placeholder="minimal 6 karakter">
@@ -553,7 +552,7 @@ function sell(w){ // pembeli w membayar semua barang di daftar pesanannya
   if(ty.k==="palsu"){ const loss=price(p); me.money=Math.max(0,me.money-loss); today.cost+=loss; L("loss",loss); toast(`😱 Uang palsu! Rugi ${rpS(loss)}`); return "💸"; }
   if(ty.k==="tumpah"){ const s=Math.min(2,stockOf(p.id)); setStock(p.id,stockOf(p.id)-s); L("loss",s*p.buy); toast(`💥 Anak kecil menjatuhkan ${s} ${p.n}`); }
   { take(); const s = sTot;
-    let pr = gross; const bonus = (ty.tip||0) + (w.tier==="vip"?25:0) + (w.reg?10:0) + (w.trait==="buru" && w.patMax && w.patience/w.patMax>0.6 ? 10 : 0);
+    let pr = gross; const bonus = (ty.tip||0) + (w.tier==="vip"?25:0) + (w.trait==="loyal"?10:0) + (w.trait==="buru" && w.patMax && w.patience/w.patMax>0.6 ? 10 : 0);
     if(bonus){ const t=Math.round(pr*bonus/100/100)*100; pr+=t; }
     w.paid=pr;
     today.income+=pr; me.money+=pr; today.sold+=s; today.served++; L("income",pr); L("sold",s); L("served",1);
@@ -718,29 +717,6 @@ function rollIncident(){
   const pool=INCIDENTS.filter(x=>!x.rain||NEWS_TODAY.rain), ev=pick(pool);
   if(ev.cost){ const c=ev.cost(); me.money-=c; today.cost+=c; L("loss",c); notify(`${ev.t} ${rpS(c)}`, "bad"); } else { ev.f(); notify(ev.t, "bad"); }
 }
-// ---- pembeli rewel: pesanan khusus dengan waktu ----
-const REQ_BIZ = {
-  kelontong:[["plastik dobel","tanpa plastik","plastik kecil"],["struk dipisah","struk digabung","tanpa struk"],["yang kedaluwarsa paling lama","yang paling murah","yang paling baru datang"],["dimasukkan kardus","ditaruh di tas sendiri","diikat tali rafia"],["kembalian receh","kembalian uang kertas","kembalian permen"],["merek biasa","merek yang lagi promo","merek paling mahal"]],
-  makan:[["pedas level 3","tidak pedas","pedas sedang"],["dibungkus","makan di sini","dibungkus pisah"],["tanpa sayur","sayur banyak","sayur sedikit"],["kuah dipisah","kuah banyak","tanpa kuah"],["nasi setengah","nasi dobel","tanpa nasi"],["sambal dipisah","sambal banyak","tanpa sambal"],["tanpa bawang","bawang goreng banyak","bawang dipisah"]],
-  kakilima:[["es sedikit","tanpa es","es banyak"],["saus dipisah","saus banyak","tanpa saus"],["digoreng garing","setengah matang","digoreng lembek"],["gula sedikit","tanpa gula","gula banyak"],["keju ekstra","tanpa keju","keju dipisah"],["dipotong kecil","utuh","dipotong dua"],["pakai sedotan kertas","tanpa sedotan","sedotan plastik"]]};
-const REQ = [["pedas level 3","tidak pedas","pedas sedang"],["dibungkus","makan di sini","dibungkus pisah"]];
-async function rewelOrder(w){
-  const pool=REQ_BIZ[me.biz]||REQ, a=pick(pool), b2=Math.random()<0.35?pick(pool.filter(x=>x!==a)):null;   // kadang 2 permintaan sekaligus
-  const good = b2 ? `${a[0]}, ${b2[0]}` : a[0];
-  const wrong = b2 ? [`${a[1]}, ${b2[0]}`, `${a[0]}, ${b2[1]}`, `${a[2]}, ${b2[2]}`] : [a[1], a[2]];
-  const p=w.want, q=w.qty, opts=[good, ...wrong].sort(()=>Math.random()-0.5);
-  const firstTip=!tipSeen("rewel"); markTip("rewel"); const limit = firstTip?12000:(b2?8000:6000);
-  paused=true; sfx("bell");
-  const html=`<div class="big">🧐</div><h3>${esc(w.name)} pesan khusus!</h3><p class="order">"${q}× ${p.e} ${esc(p.n)}, <b>${esc(good)}</b> ya. Cepetan!"</p><div class="tbar"><i style="animation-duration:${limit/1000}s"></i></div><p class="mut">Pilih pesanan yang benar dalam ${limit/1000} detik. Benar = tip besar, salah = rating turun.</p>`;
-  const k = await Promise.race([ ask((firstTip?`<div class="tip">${TIPS.rewel}</div>`:"")+html, opts.map(o=>({l:`${q}× ${p.e} ${o}`}))), new Promise(res=>setTimeout(()=>res(-1),limit)) ]);
-  $("modal").className="modal"; paused=false;
-  const qi=queue.indexOf(w); if(qi>=0) queue.splice(qi,1);
-  if(k>=0 && opts[k]===good && stockOf(p.id)>0){ const res=sell(w); if(res==="💰"||res==="🤑"||res==="📸"){ const tip=Math.round((w.paid||price(p))*0.6/100)*100; me.money+=tip; today.income+=tip; L("income",tip); w.paid=(w.paid||0)+tip;
-      me.rating=clamp(me.rating+0.02,0,5); afterSale(w,"🤑"); toast(`🤩 Pas banget! ${w.name} kasih tip ${rpS(tip)}`); leave(w,"🤩"); }
-    else leave(w,res); }
-  else { me.rating=clamp(me.rating-0.04,0,5); today.lost++; L("lost",1); sfx("bad"); toast(k<0?`⏰ Kelamaan! ${w.name} ngomel dan pergi. Rating turun.`:`😡 Salah pesanan! ${w.name} kecewa, rating turun.`); leave(w,"😡"); }
-  layoutQueue(); renderServe(); renderHUD();
-}
 // ---- maling: momen reaksi cepat ----
 let thief=null, thiefT=0, thiefTaps=0, thiefNeed=5;
 function staffMaxLv(){ return staff().reduce((m,x)=>Math.max(m,x.lv||1),0); }
@@ -791,8 +767,6 @@ const CTYPES = [
   {k:"turis", n:"Turis", act:"🗺️", w:4, qty:[1,3], tip:20},
   {k:"konten", n:"Konten kreator", act:"📸", w:4, qty:[1,1], viral:6, browse:2.4},
   {k:"anak", n:"Ibu + anak", act:"🧸", w:6, qty:[1,2], withKid:true},
-  {k:"rewel", n:"Pembeli rewel", act:"🧐", w:0, qty:[1,3]},
-  {k:"influencer", n:"Influencer kampung", act:"🤳", w:1.2, qty:[1,2], browse:2.6},
   {k:"utang", n:"Tetangga mau ngutang", act:"🙏", w:3, qty:[1,3]},
   {k:"maling", n:"Maling", act:"🥷", w:1.6, qty:[1,3], pat:2},
   {k:"palsu", n:"Pembeli mencurigakan", act:"🕶️", w:1.2, qty:[1,1]},
@@ -802,7 +776,6 @@ const NAMES=["Pak Asep","Bu Imas","Kang Dadang","Teh Euis","Mang Ujang","Bi Iyah
 function boostMult(){ let p=0; if((me.hypeUntil||0)>=me.day) p+=60; if((me.kampungBuff||0)===me.day) p+=15; p += 5*projectsDone(); if((me.floodDay||0)===me.day) p-=40; if(gameMin<(me.blackoutUntil||-1)) return 0.05; for(const pr of PROMOS){ if(pr.perm ? owns("promo_"+pr.id) : (me.promos||{})[pr.id]>=me.day) p+=pr.pct; } p += TIERS[shopTier(me)].pct; return 1+p/100; }
 function shopTier(p){ return clamp((p.shop&&p.shop.tier)||0,0,TIERS.length-1); }
 const BAD = new Set(["utang","palsu","tumpah","maling"]);
-const SETIA = {k:"setia", n:"Pelanggan setia", act:"⭐", w:0, qty:[1,2], pat:1.4, loyal:0.15};
 function pickType(){ today.spawn=(today.spawn||0)+1;
   const firstThief = !tipSeen("thief") && today.spawn>=6 && !(today.thief>0), dailyThief = !(today.thief>0) && today.spawn>=14 && Math.random()<0.12;
   if((firstThief||dailyThief) && scene==="shop" && !visiting && me.plot>=0){ today.thief=(today.thief||0)+1; today.bad=(today.bad||0)+1; return CTYPES.find(c=>c.k==="maling"); }
@@ -811,18 +784,18 @@ function pickType(){ today.spawn=(today.spawn||0)+1;
 function pickType0(){ const tot=CTYPES.reduce((s,t)=>s+t.w,0); let r=Math.random()*tot; for(const t of CTYPES){ r-=t.w; if(r<=0) return t; } return CTYPES[0]; }
 function spawnCustomer(){
   const pl = prodsNow(); if(!pl.length) return; const want = pl[Math.floor(Math.random()*pl.length)], s = shelfOf(want.id);
-  const regs = me.regulars||[];
-  if(regs.length && Math.random()<0.2){ const r=pick(regs);
-    if(!walkers.some(w=>w.reg===r)){ const qty=1+(Math.random()<0.4?1:0);
-      walkers.push({x:DOOR.x, y:DOOR.y, tx:s.x, ty:s.y+0.7, look:r.look, state:"in", want, qty, type:SETIA, reg:r, name:r.name, ph:0, bubble:null, bt:0, t:0});
-      if(r.visits>=3 && Math.random()<0.4) setTimeout(()=>{ spawnCustomer(); const f=walkers[walkers.length-1]; if(f){ f.bubble="👋"; f.bt=1.5; f.friendOf=r.name; } }, 700);
-      return; } }
   const ty = pickType();
   const look = Object.assign(newLook(), TYPE_LOOK[ty.k]?TYPE_LOOK[ty.k]():{}); if(ty.kid) look.kid=true; if(ty.hijab && Math.random()<ty.hijab) look.hijab=pick(["#e84393","#74b9ff","#a29bfe","#2d3436"]); if(ty.old && Math.random()<ty.old) look.old=true; if(ty.cap) look.cap=ty.cap;
   const qty = ty.qty[0]+Math.floor(Math.random()*(ty.qty[1]-ty.qty[0]+1));
-  walkers.push({x:DOOR.x, y:DOOR.y, tx:s.x, ty:s.y+0.7, look, state:"in", want, qty, type:ty, name:randName(!!(look.hijab||look.skirt||look.fem||Math.random()<0.45)), ph:Math.random()*6, bubble:null, bt:0, t:0});
+  const fem=!!(look.hijab||look.skirt||look.fem||Math.random()<0.45);
+  walkers.push({x:DOOR.x, y:DOOR.y, tx:s.x, ty:s.y+0.7, look, fem, face:chibiFace(look,fem), state:"in", want, qty, type:ty, name:randName(fem), ph:Math.random()*6, bubble:null, bt:0, t:0});
   if(ty.withKid){ const kl=newLook(); kl.kid=true; walkers.push({x:DOOR.x+0.3, y:DOOR.y+0.2, tx:s.x+0.4, ty:s.y+0.9, look:kl, state:"tag", follow:walkers[walkers.length-1], ph:0, bubble:null, bt:0, t:0}); }
 }
+function UI(n){ return `assets/ui/${n}.webp`; }
+function uimg(n,c){ return `<img src="${UI(n)}" alt="" draggable="false"${c?` class="${c}"`:""}>`; }
+function chibiFace(look, fem){ const L=look||{};
+  const set = L.hijab ? ["h_p4","face_hijab"] : L.old ? (fem?["h_c5"]:["h_c6","face_kakek"]) : L.kid ? (fem?["h_c4"]:["h_c3","h_s4"]) : fem ? ["h_c2","h_c4","face_girl","h_p2"] : ["h_c1","face_boy","budi","h_p1","h_p3","h_s3"];
+  return pick(set); }
 function leave(w, bubble){ w.state="out"; w.bubble=bubble; w.bt=1.6; w.tx=DOOR.x; w.ty=DOOR.y; }
 function counterCount(){ return 1 + (me.lvl>=15?1:0) + (me.lvl>=30?1:0); }
 function staff(){ return (me.staff||[]).slice(0, counterCount()); }
@@ -840,11 +813,7 @@ function afterSale(w,res){
   const ok = res==="💰"||res==="🤑"||res==="📸", f = w.patMax ? w.patience/w.patMax : 0.5;
   if(ok && scene==="shop" && !visiting){ const s=toScreen(w.x,w.y); floatText(s.x, s.y-60*cam.z, "+"+rpS(w.paid||0)); coinFly(s.x, s.y-40*cam.z, 3); sfx("coin"); buzz(12); }
   if(!ok) return;
-  if(w.reg){ w.reg.visits++; if(f>0.6){ me.fans++; res==="💰" && (w.bubble="😍"); } }
-  else if(f>0.6 && !BAD.has(w.type.k) && !["influencer","rewel"].includes(w.type.k) && Math.random()<0.04+me.rating*0.03 && (me.regulars||[]).length<12){
-    me.regulars=[...(me.regulars||[]), {name:w.name, look:w.look, visits:1}]; notify(`⭐ ${w.name} jadi pelanggan setia! Dia akan sering balik.`, "claim"); }
-  if(w.type.k==="influencer"){ if(f>0.5 && me.priceP<=115){ me.hypeUntil=me.day+1; notify(`🤳 Influencer kampung puas! Tokomu ramai sampai besok (+60% pembeli)`, "level"); }
-    else { me.viral=clamp(me.viral-5,0,100); notify("🤳 Influencer kurang puas… pelayanannya kelamaan/kemahalan", "bad"); } }
+  if(f>0.6 && w.trait==="loyal") me.fans++;
 }
 // ================= SISTEM PESANAN v23: pesanan multi-item · panel Kasir · pelanggan rewel =================
 // Pelanggan minta 1–4 barang. Pemain mengisi pesanan pelanggan terdepan di Kasir 1 dengan mengetuk menunya.
@@ -852,7 +821,7 @@ function afterSale(w,res){
 const NAMA_L = ["Ujang","Asep","Dadang","Budi","Joko","Agus","Bayu","Rizky","Fajar","Dimas","Hendra","Yusuf","Slamet","Wayan","Made","Komang","Andi","Rahmat","Iwan","Teguh","Bambang","Herman","Rudi","Eko","Dedi","Arif","Gilang","Ilham","Faisal","Rendi","Taufik","Wahyu","Yoga","Hasan","Imam","Putu","Daeng","Ucok","Togar","Robert"];
 const NAMA_P = ["Siti","Euis","Rina","Lilis","Sari","Dewi","Ani","Wati","Yuli","Nur","Putri","Ayu","Intan","Rani","Dian","Fitri","Lestari","Maya","Novi","Ratna","Tini","Imas","Popon","Iyah","Neneng","Ketut","Nyoman","Wulan","Indah","Mega","Citra","Rosa","Butet","Uni","Nining","Desi","Yanti","Eka","Sinta","Ningsih"];
 const SAPA_L = ["Pak","Mas","Kang","Bang","Aa","Om","Dek","Bli","Uda","Cak"], SAPA_P = ["Bu","Mbak","Teh","Neng","Kak","Ceu","Dek","Uni","Mbok","Tante"];
-function randName(fem){ return fem ? `${pick(SAPA_P)} ${pick(NAMA_P)}` : `${pick(SAPA_L)} ${pick(NAMA_L)}`; }
+function randName(fem){ let n; for(let i=0;i<6;i++){ n = fem ? `${pick(SAPA_P)} ${pick(NAMA_P)}` : `${pick(SAPA_L)} ${pick(NAMA_L)}`; if(!walkers.some(w=>w.name===n) && !(txHist[0]&&txHist[0].name===n)) break; } return n; }
 function randStaffName(){ const used=(me.staff||[]).map(s=>s.name); let n, k=0; do n=Math.random()<0.5?pick(NAMA_L):pick(NAMA_P); while(used.includes(n) && ++k<30); return n; }
 const TIER = {biasa:{n:"Pelanggan biasa", e:"🙂"}, borongan:{n:"Borongan", e:"📦"}, vip:{n:"VIP", e:"👑", pay:1.25, xp:2}};
 const TRAIT = {sabar:{n:"Sabar", c:"#3b82c4", pat:1.35, mini:5}, buru:{n:"Buru-buru", c:"#e67e22", pat:0.7, mini:4}, cerewet:{n:"Cerewet", c:"#c0392b", pat:1, mini:3.5, rewel:0.1}, loyal:{n:"Pelanggan loyal", c:"#8e44ad", pat:1.4, mini:5}};
@@ -860,8 +829,8 @@ const KASIR_ROLE = ["Transaksi normal","Antrean cepat","Prioritas & VIP"];
 function rewelChance(w){ return 0.25 + (TRAIT[w.trait]?.rewel||0) + (me.rating<2?0.1:0); }   // dihitung sekali per pelanggan
 function makeOrder(w){ const pl=prodsNow().filter(p=>stockOf(p.id)>0); const all=pl.length?pl:prodsNow(); if(!all.length) return [];
   const ty=w.type, bor = ty.qty[1]>=3 || Math.random()<0.08, vip = !bor && Math.random() < 0.04 + me.rating*0.012;
-  w.tier = w.reg ? "biasa" : vip ? "vip" : bor ? "borongan" : "biasa";
-  w.trait = w.reg ? "loyal" : ty.pat && ty.pat<0.9 ? "buru" : ty.pat && ty.pat>1.1 ? "sabar" : pick(["sabar","sabar","buru","cerewet"]);
+  w.tier = vip ? "vip" : bor ? "borongan" : "biasa";
+  w.trait = ty.pat && ty.pat<0.9 ? "buru" : ty.pat && ty.pat>1.1 ? "sabar" : pick(["sabar","sabar","buru","cerewet","loyal"]);
   const distinct = w.tier==="biasa" ? (Math.random()<0.55?1:2) : Math.min(all.length, 2+(Math.random()<0.4?1:0));
   const pickFrom=[...all].sort(()=>Math.random()-0.5).slice(0,Math.max(1,distinct)); if(w.want && !pickFrom.includes(w.want) && all.includes(w.want)) pickFrom[0]=w.want;
   let total=0; const order=pickFrom.map(p=>{ const n = w.tier==="borongan" ? 2+Math.floor(Math.random()*3) : (Math.random()<0.25?2:1); total+=n; return {id:p.id, need:n, got:0}; });
@@ -873,7 +842,8 @@ const ordDone = w => (w.order||[]).every(o=>o.got>=o.need);
 const prodById = id => curBiz().prods.find(p=>p.id===id);
 // pelanggan yang sedang dilayani pemain di Kasir 1
 function kasirCust(){ if(scene!=="shop"||visiting) return null; const k=queue.find(w=>w.lock); if(k) return k; return queue.find(w=>(w.counter||0)===0 && !w.staffBusy) || null; }
-let kasirMin=false, kasirSig="", rewelGame=null, txT=0;
+var kasirMin=false, kasirSig="", rewelGame=null, txT=0, kasirTab="aktif", txHist=[];
+function clockStr(){ return  `${String(Math.floor(gameMin/60)%24).padStart(2,"0")}.${String(Math.floor(gameMin%60)).padStart(2,"0")}`; }
 function fillItem(id){ const w=kasirCust(); if(!w || rewelGame) return; w.lock=true; const p=prodById(id);
   const line=(w.order||[]).find(o=>o.id===id && o.got<o.need);
   if(!line){ w.patience=Math.max(0.5,w.patience-1.5); sfx("bad"); buzz(25); kasirFloat("Bukan itu! 🙅"); renderKasir(true); return; }
@@ -891,11 +861,13 @@ function finishOrder(w, byStaff){ const i=queue.indexOf(w); if(i>=0) queue.splic
   const f = w.patMax ? w.patience/w.patMax : 0.5, r0=me.rating; const res=sell(w);
   if(!byStaff && (res==="💰"||res==="🤑"||res==="📸") && f>0.6 && Math.random()<0.35) me.rating=clamp(me.rating+0.01,0,5);   // pelayanan cepat
   afterSale(w,res); leave(w, f>0.6?"😍":res); layoutQueue(); renderServe(); renderHUD(); renderPanels();
+  if(w.paid){ txHist.unshift({name:w.name, face:w.face||"face_boy", n:ordGot(w), paid:w.paid, by:byStaff?"Karyawan":"Kamu", t:clockStr()}); txHist.length=Math.min(txHist.length,12); }
   if(!byStaff && w.paid){ txCard(w, me.rating-r0); me.kasirSeen=(me.kasirSeen||0)+1; } renderKasir(true); return true; }
 function kasirFloat(t){ const el=$("kasir"); if(!el) return; const r=el.getBoundingClientRect(); floatText(r.left+r.width/2, r.top+40, t); }
-function txCard(w, dr){ const el=$("txCard"); if(!el) return; txT=2.2;
-  el.innerHTML=`<b>Transaksi Berhasil!</b><div>${esc(w.name)} · ${ordGot(w)} item</div><div class="row2"><span>Pendapatan</span><b class="num">+${rpS(w.paid||0)}</b></div>${Math.abs(dr)>=0.005?`<div class="row2"><span>Rating warung</span><b>${dr>0?"+":""}${dr.toFixed(2)} ⭐</b></div>`:""}`;
+function txCard(w, dr){ const el=$("txCard"); if(!el) return; txT=3.2;
+  el.innerHTML=`${uimg(w.fem?"happy_girl":"x_happy","txf")}<b>Transaksi Berhasil!</b><div class="row2"><span>${esc(w.name)}</span><span>${ordGot(w)} item</span></div><div class="row2"><span>Total Pendapatan</span><b class="num">+${rpS(w.paid||0)}</b></div>${Math.abs(dr)>=0.005?`<div class="row2"><span>Rating Warung</span><b>${dr>0?"+":""}${dr.toFixed(2)} ⭐</b></div>`:""}<button class="go txok" data-txok="1">Oke</button>`;
   el.className="txcard on"; }
+$("txCard").addEventListener("click", e=>{ if(e.target.closest("[data-txok]")){ txT=0; $("txCard").className="txcard"; } });
 // ---- mini game pelanggan rewel ----
 function startRewel(w){ w.miniDone=true; const pl=prodsNow(); const open=w.order.filter(o=>o.got<o.need);
   const complain = open.length && Math.random()<0.5; let good;
@@ -905,7 +877,7 @@ function startRewel(w){ w.miniDone=true; const pl=prodsNow(); const open=w.order
   const opts=[good, ...[...others, ...fake].slice(0,2)].sort(()=>Math.random()-0.5);
   const lines = complain ? [`Lho, ${good.n.toLowerCase()}nya mana? Cepetan dong!`, `Kok ${good.n.toLowerCase()} belum ada sih? Saya buru-buru!`, `Mas, ${good.n.toLowerCase()} jangan lupa ya! Cepetan!`]
                          : [`Eh, tambah ${good.n.toLowerCase()} satu ya! Cepetan!`, `Sekalian ${good.n.toLowerCase()} deh, cepet ya!`, `Aduh lupa, ${good.n.toLowerCase()} satu lagi dong!`];
-  const limit=TRAIT[w.trait]?.mini||5; rewelGame={w, good, opts, complain, limit, left:limit, say:pick(lines)}; sfx("bell"); buzz([40,30,40]); renderKasir(true); }
+  const limit=TRAIT[w.trait]?.mini||5; rewelGame={w, good, opts, complain, limit, left:limit, say:pick(lines)}; kasirTab="aktif"; sfx("bell"); buzz([40,30,40]); renderKasir(true); }
 function rewelPick(id){ const g=rewelGame; if(!g) return; rewelGame=null; const w=g.w, el=g.limit-g.left;
   if(id===g.good.id){ if(g.complain){ const l=w.order.find(o=>o.id===id&&o.got<o.need); if(l && stockOf(id)-reservedOf(id,w)>0) l.got++; }
       else { const l=w.order.find(o=>o.id===id); if(l) l.need++; else w.order.push({id, need:1, got:0}); }
@@ -917,27 +889,48 @@ let rewelMsg=null;
 function rewelResult(ok, t, s){ rewelMsg={ok,t,s,left:1.6}; sfx(ok?"claim":"bad"); }
 // ---- tampilan panel Kasir ----
 function renderKasir(force){ const el=$("kasir"); if(!el) return;
-  const w=kasirCust(), show = scene==="shop" && !visiting && !layoutMode && !document.querySelector(".panel.on") && (w || rewelMsg);
+  const w=kasirCust(), inShop = scene==="shop" && !visiting && !layoutMode && !document.querySelector(".panel.on"), show = inShop && (w || rewelMsg || (kasirTab==="riwayat" && shopOpen));
+  renderRewel(inShop); renderStats(inShop);
   if(!show){ if(el.className!=="kasir"){ el.className="kasir"; kasirSig=""; } $("bServe").classList.remove("hid"); return; }
   $("bServe").classList.add("hid");
-  const sig=[kasirMin, w&&w.name, w&&JSON.stringify(w.order), w&&Math.ceil(w.patience), rewelGame&&Math.ceil(rewelGame.left*2), rewelMsg&&rewelMsg.t, queue.length, prodsNow().map(p=>stockOf(p.id)).join()].join("|");
+  const sig=[kasirMin, kasirTab, txHist.length, txHist[0]&&txHist[0].paid, w&&w.name, w&&JSON.stringify(w.order), w&&Math.ceil(w.patience), rewelMsg&&rewelMsg.t, queue.length, prodsNow().map(p=>stockOf(p.id)).join()].join("|");
   if(!force && sig===kasirSig) return; kasirSig=sig; el.className="kasir on"+(kasirMin?" min":"");
   const nQ=queue.filter(q=>(q.counter||0)===0).length;
-  let h=`<div class="kh"><span>🛎️ Kasir</span><small>Antre ${nQ}${queue.length>nQ?` · kasir lain ${queue.length-nQ}`:""}</small><button class="kx" data-kmin="1">${kasirMin?"▲":"▼"}</button></div>`;
-  if(rewelMsg){ h+=`<div class="kres ${rewelMsg.ok?"ok":"bad"}"><b>${rewelMsg.ok?"😊 ":"😣 "}${esc(rewelMsg.t)}</b><small>${esc(rewelMsg.s)}</small></div>`; }
-  if(w){ const ty=TIER[w.tier]||TIER.biasa, tr=TRAIT[w.trait]||TRAIT.sabar, sec=Math.max(0,Math.ceil(w.patience)), f=w.patMax?w.patience/w.patMax:1;
-    h+=`<div class="kc"><canvas id="kPic" width="120" height="120"></canvas><div class="g"><b>${esc(w.name)}</b><div><span class="tbadge" style="background:${tr.c}">${tr.n}</span> <span class="tbadge t2">${ty.e} ${ty.n}</span></div></div><div class="ktime ${f<0.3?"low":""}">⏱ ${sec}s</div></div>`;
-    if(rewelGame && rewelGame.w===w){ const g=rewelGame;
-      h+=`<div class="rewel"><div class="rh">😠 Pelanggan Rewel! <span class="rt">${Math.ceil(g.left)}s</span></div><div class="rsay">"${esc(g.say)}"</div><div class="ropts">${g.opts.map(p=>`<button data-rw="${p.id}"><span class="e">${p.e}</span>${esc(p.n)}</button>`).join("")}</div><div class="tbar2"><i style="width:${g.left/g.limit*100}%"></i></div></div>`; }
+  let h=`<div class="kh"><small>Antre ${nQ}${queue.length>nQ?` · lain ${queue.length-nQ}`:""}</small><span>Kasir</span><button class="kx" data-kmin="1" aria-label="${kasirMin?"Buka":"Kecilkan"} panel kasir">${kasirMin?"▲":"▼"}</button></div>`;
+  if(!kasirMin) h+=`<div class="ktabs"><button class="sec ${kasirTab==="aktif"?"on":""}" data-ktab="aktif">Pesanan Aktif (${nQ})</button><button class="sec ${kasirTab==="riwayat"?"on":""}" data-ktab="riwayat">Riwayat</button></div>`;
+  if(rewelMsg){ h+=`<div class="kres ${rewelMsg.ok?"ok":"bad"}">${uimg(rewelMsg.ok?"e_smile":"e_drop")}<div><b>${esc(rewelMsg.t)}</b><small>${esc(rewelMsg.s)}</small></div></div>`; }
+  if(kasirTab==="riwayat" && !kasirMin){
+    h+= txHist.length ? `<div class="khist">${txHist.map(t=>`<div class="hrow">${uimg(t.face)}<div class="g">${esc(t.name)}<small>${t.t} · ${t.n} item · ${t.by}</small></div><b class="num">+${rpS(t.paid)}</b></div>`).join("")}</div>` : `<div class="kempty">Belum ada transaksi hari ini.</div>`;
+  } else if(w){ const ty=TIER[w.tier]||TIER.biasa, tr=TRAIT[w.trait]||TRAIT.sabar, sec=Math.max(0,Math.ceil(w.patience)), f=w.patMax?w.patience/w.patMax:1;
+    if(!w.face) w.face=chibiFace(w.look, w.fem);
+    h+=`<div class="kc">${uimg(w.face,"face")}<div class="g"><b>${esc(w.name)}</b><div><span class="tbadge" style="background:${tr.c}">★ ${tr.n}</span> <span class="tbadge t2">${ty.e} ${ty.n}</span></div></div><div class="ktime ${f<0.3?"low":""}">${uimg("timer")}${sec}s</div></div>`;
     h+=`<div class="klist">${w.order.map(o=>{ const p=prodById(o.id), st=stockOf(o.id)-reservedOf(o.id,w), done=o.got>=o.need, out=!done && st<=0;
       return `<div class="kl ${done?"done":""}"><span class="e">${p.e}</span><span class="n">${esc(p.n)}</span><span class="q">${o.got}/${o.need}</span>${done?`<span class="ck">✔</span>`:out?`<button class="kdrop" data-kd="${o.id}">Habis</button>`:`<span class="ck no"></span>`}</div>`; }).join("")}</div>
-      <div class="kprog"><span>${ordGot(w)} / ${ordNeed(w)} item</span><div class="pbar"><i style="width:${ordGot(w)/Math.max(1,ordNeed(w))*100}%"></i></div></div>
-      <div class="kmenu">${prodsNow().map(p=>{ const st=stockOf(p.id)-reservedOf(p.id,w), inOrd=w.order.some(o=>o.id===p.id&&o.got<o.need); return `<button class="km ${inOrd?"want":""} ${st<=0?"empty":""}" data-km="${p.id}"><span class="e">${p.e}</span><span>${esc(p.n)}</span><small>${st<=0?"habis":"stok "+st}</small></button>`; }).join("")}</div>
-      ${(me.kasirSeen||0)<5?`<div class="khint">💡 Ketuk menu yang diminta (bertanda hijau) sampai semua tercentang ✔. Salah ketuk = pelanggan makin tidak sabar.</div>`:""}`; }
-  el.innerHTML=h; if(w){ const c=$("kPic"); if(c) drawPortrait(c, w.look); } }
+      <div class="kprog"><span>${ordGot(w)} / ${ordNeed(w)} Item</span><div class="pbar"><i style="width:${ordGot(w)/Math.max(1,ordNeed(w))*100}%"></i></div></div>
+      <div class="kmenu">${prodsNow().map(p=>{ const st=stockOf(p.id)-reservedOf(p.id,w); return `<button class="km ${st<=0?"empty":""}" data-km="${p.id}"><span class="e">${p.e}</span><span>${esc(p.n)}</span><small>${st<=0?"habis":"stok "+st}</small></button>`; }).join("")}</div>
+      ${(me.kasirSeen||0)<5?`<div class="khint">${uimg("bulb")}<span>Pilih menu yang diminta untuk melengkapi pesanan! Salah ketuk = pelanggan makin tidak sabar.</span></div>`:""}`; }
+  else if(!kasirMin) h+=`<div class="kempty">Belum ada pembeli di Kasir 1.</div>`;
+  el.innerHTML=h; }
+// kartu Pelanggan Rewel (terpisah dari panel kasir, seperti konsep Warung Berkah)
+var rwSig="";
+function renderRewel(inShop){ const el=$("rwCard"); if(!el) return; const g=rewelGame;
+  if(!g || !inShop){ if(el.className!=="rwcard"){ el.className="rwcard"; rwSig=""; } return; }
+  if(txT>0){ txT=0; $("txCard").className="txcard"; }
+  const sig=g.w.name+"|"+Math.ceil(g.left*4); if(sig===rwSig) return; rwSig=sig; el.className="rwcard on";
+  el.innerHTML=`<div class="rwt">Pelanggan Rewel!</div><div class="rwtime">${uimg("timer")}${Math.ceil(g.left)}s</div>${uimg(g.w.fem?"angry_girl":"x_angry","rwface")}
+    <div class="rwsay">${esc(g.say)}<small>Pilih dengan cepat!</small></div>
+    <div class="rwopts">${g.opts.map(p=>`<button data-rw="${p.id}"><span class="e">${p.e}</span>${esc(p.n)}</button>`).join("")}</div><div class="rwbar"><i style="width:${g.left/g.limit*100}%"></i></div>`; }
+$("rwCard").addEventListener("click", e=>{ const b=e.target.closest("[data-rw]"); if(b) rewelPick(b.dataset.rw); });
+// statistik hari ini + ekosistem warung (layar lebar)
+var stSig="";
+function renderStats(inShop){ const el=$("kStats"); if(!el) return; if(!inShop || innerWidth<=1100){ if(el.className!=="kstats"){ el.className="kstats"; stSig=""; } return; }
+  const r=Math.max(0,+me.rating||0), eco = r>=4 ? ["a_up","+1","Pelanggan lebih ramai!"] : r>=2.5 ? ["n_star","=","Pelanggan normal"] : ["a_down","−1","Pelanggan berkurang"];
+  const sig=[today.income, today.served, r.toFixed(2)].join("|"); if(sig===stSig && el.className==="kstats on") return; stSig=sig; el.className="kstats on";
+  el.innerHTML=`<div class="sc"><h4>${uimg("ic_chart")}Statistik Hari Ini</h4><div class="sr"><span>${uimg("coin")}Pendapatan</span><b class="num">${rp(today.income||0)}</b></div><div class="sr"><span>${uimg("face_boy")}Pelanggan</span><b>${today.served||0}</b></div><div class="sr"><span>${uimg("star")}Rating</span><b>${r.toFixed(1)} ⭐</b></div></div>
+    <div class="sc eco"><h4 style="justify-content:center">Ekosistem Warung</h4>${uimg(eco[0])}<b>${eco[1]}</b><span>${eco[2]}</span></div>`; }
 $("kasir").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return;
   if(b.dataset.kmin){ kasirMin=!kasirMin; renderKasir(true); return; }
-  if(b.dataset.rw) return rewelPick(b.dataset.rw);
+  if(b.dataset.ktab){ kasirTab=b.dataset.ktab; renderKasir(true); return; }
   if(b.dataset.kd) return dropLine(b.dataset.kd);
   if(b.dataset.km){ if(kasirMin){ kasirMin=false; } fillItem(b.dataset.km); } });
 function tickKasir(dt){ if(rewelGame){ rewelGame.left-=dt; if(rewelGame.left<=0) rewelPick(null); }
@@ -993,7 +986,7 @@ function tick(now){
       const h = Math.floor(gameMin/60), curve = h<5?0.45: h<6?0.6: h<9?1.0: h<11?0.75: h<14?1.6: h<17?0.85: h<21?1.5: 0.7;
       const mult = NEWS_TODAY.m[String(weightOf())]||1, ev = dayEventMult();
       // dasar sengaja pelan supaya promosi, rating & penggemar terasa pengaruhnya
-      const rate = (0.05 + me.rating*0.022 + me.fans*0.003 + me.viral*0.002 + prodsNow().length*0.004) * curve * mult * ev * (me.lvl>=30?1.15:1) * boostMult();
+      const rate = 0.55 * (0.05 + me.rating*0.022 + me.fans*0.003 + me.viral*0.002 + prodsNow().length*0.004) * curve * mult * ev * (me.lvl>=30?1.15:1) * boostMult();
       spawnAcc += rate*dt; while(spawnAcc>=1){ spawnAcc--; if(walkers.length<16) spawnCustomer(); }
       specialAcc += dt; const gap = (NEWS_TODAY.bulk ? 20 : 28) * (today.specialDone===0 ? 0.45 : 1);
       if(specialAcc > gap && today.specialDone < 7 && scene==="shop" && !visiting && h>=5 && h<23 && !thief){ specialAcc = 0; if(totalStock()>0) special(); }
@@ -1781,10 +1774,12 @@ async function likeVisited(){
 $("bLike").onclick=likeVisited;
 
 function renderClock(){ const h=Math.floor(gameMin/60), m=Math.floor(gameMin%60); $("hClock").textContent=`Hari ${me.day} · ${String(h).padStart(2,"0")}.${String(m).padStart(2,"0")}`+(shopOpen?" 🟢":" ⏸"); }
+var hudRate=null;
 function renderHUD(){
   $("hDia").textContent = me.diamonds;
   drawHudAvatar(); renderMissionBadge();
-  $("hName").textContent = me.name||"Tamu"; $("hTitle").textContent = title(me.lvl); $("hLv").textContent=me.lvl; $("hXp").style.width=(100*me.xp/xpNeed(me.lvl))+"%";
+  $("hName").textContent = me.name||"Tamu"; $("hTitle").textContent = title(me.lvl); $("hLv").textContent=me.lvl; $("hLvB").textContent=me.lvl; $("hXp").style.width=(100*me.xp/xpNeed(me.lvl))+"%"; $("hXpT").textContent = me.lvl>=MAX_LV ? "MAKS" : `${me.xp} / ${xpNeed(me.lvl)}`;
+  { const r=Math.max(0,+me.rating||0), tr=$("hRateTr"); if(hudRate!=null && Math.abs(r-hudRate)>=0.005){ tr.className=r>hudRate?"up":"dn"; tr.textContent=r>hudRate?"▲":"▼"; clearTimeout(tr._h); tr._h=setTimeout(()=>{tr.className="";tr.textContent="";},4000); } hudRate=r; }
   $("hMoney").textContent=rpS(me.money); $("hRating").textContent=Math.max(0,+me.rating||0).toFixed(1); $("hFans").textContent=me.fans; $("hViral").textContent=Math.round(me.viral);
   $("hWeather").textContent = NEWS_TODAY.rain ? "🌧️ Hujan" : "☀️ Cerah";
   renderTracker(); renderStockDot();
@@ -1795,7 +1790,7 @@ function renderPanels(){
   $("bLike").style.display = visiting ? "" : "none";
   $("shopTitle").textContent = (me.name||"Tokoku")+" · "+b.e+" "+b.n;
   $("shopState").textContent = shopOpen ? "🟢 Buka · pembeli berdatangan" : gameMin<8*60 ? "Persiapan, pembeli datang mulai 08.00" : "🔴 Tutup";
-  const ot = shopOpen ? "🔒 Tutup toko" : "🔔 Buka toko"; $("bOpen").textContent = ot; $("bOpen2").textContent = ot;
+  const ot = shopOpen ? "🔒 Tutup toko" : "🔔 Buka toko"; $("bOpen").textContent = ot; $("bOpen2").innerHTML = uimg(shopOpen?"btn_x":"ic_layanan")+`<span>${shopOpen?"Tutup toko":"Buka toko"}</span>`; $("bOpen2").classList.toggle("closeit", shopOpen);
   $("prods").innerHTML = prodsNow().map(p=>`<div class="prod"><span class="e">${p.e}</span><div><b>${p.n}</b><div class="mut num">di rak ${stockOf(p.id)} · jual ${rp(price(p))}</div></div><span></span><span class="num">${stockOf(p.id)?"":"⚠️ kosong"}</span></div>`).join("");
   const owned=menusOwned(), disp=display();
   const nextMenus = curBiz().prods.filter(p=>!menuOwned(p)).sort((a,c)=>a.lv-c.lv||(a.dia?1:0)-(c.dia?1:0));
@@ -2361,7 +2356,7 @@ function tutSpot(){ const sp=$("tutSpot"), st=TUT[tutStep]; if(!sp) return;
 // apa yang boleh disentuh di langkah ini
 function tutAllowed(t){ const st=TUT[tutStep]; if(!st) return true;
   if(t.closest("#coach") || t.closest(".modal.on") || t.closest("#toast")) return true;
-  if(t.closest(".panel.on") || t.closest("#kasir")) return true;
+  if(t.closest(".panel.on") || t.closest("#kasir") || t.closest("#rwCard") || t.closest("#txCard")) return true;
   if(st.hl && t.closest("#"+st.hl)) return true;
   if(st.canvas && t.id==="cv") return true;
   return false; }
@@ -2418,7 +2413,7 @@ function coinFly(x,y,n){ const tg=$("hMoney").getBoundingClientRect(), tx=tg.lef
 // ================= NOTIFIKASI =================
 let lastNote={};
 function notify(msg, snd, key){ if(key){ const k=key+":"+msg; if(lastNote[k] && Date.now()-lastNote[k]<20000) return; lastNote[k]=Date.now(); }
-  const box=$("notes"), d=document.createElement("div"); d.className="note-pop"; d.textContent=msg; box.prepend(d); while(box.children.length>3) box.lastChild.remove();
+  const box=$("notes"), d=document.createElement("div"); d.className="note-pop"; const ic={claim:"n_gift",level:"n_star",bad:"warn",coin:"coin",alarm:"warn",bell:"n_cart"}[snd]||"n_ok"; d.innerHTML=uimg(ic); d.append(document.createTextNode(msg)); box.prepend(d); while(box.children.length>3) box.lastChild.remove();
   setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>d.remove(),400); }, 4200); if(snd) sfx(snd); }
 function renderStockDot(){ const empty=prodsNow().some(p=>stockOf(p.id)===0); const d=$("stockDot"); if(d) d.style.display = (empty && me.plot>=0) ? "" : "none"; }
 
