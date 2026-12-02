@@ -590,6 +590,17 @@ button.kpill{font-size:16px;padding-right:6px}
 .rwcard.res.ok{border-color:#8cc469;box-shadow:inset 0 0 0 3px #f2fbea,0 6px 0 #6aa84f,0 18px 34px #0006}.rwcard.res.ok .rwt{background:linear-gradient(#9be562,#3a9e1f);box-shadow:0 3px 0 #2b7a17;text-shadow:0 2px 0 #23660f}.rwcard.res.ok small{color:#2e8b1f!important;background:#e8f8e0!important}
 .rwcard.res.bad .rwt{background:linear-gradient(#ff8a7a,#d9342a)}.rwcard.res.bad small{color:#c62828!important;background:#ffe8e6!important}
 @media (max-width:760px){ .kl{min-width:0;flex-basis:calc(50% - 5px)} .kmenu{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))!important} .rwcard.res .rwface{width:60px;height:60px} .rwcard.res .rwsay.big{font-size:15px} .rwcard.res{flex-wrap:nowrap} }
+
+/* v29: kuis maling */
+.thcard{display:none;position:fixed;z-index:32;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 96px);width:min(380px,calc(100% - 16px));background:linear-gradient(#fffbf3,#fdf0d8);border:3px solid #5b4a6b;border-radius:20px;box-shadow:inset 0 0 0 3px #fff4dd,0 5px 0 #3d2f4a,0 16px 30px #0006;padding:24px 12px 14px;font-family:Nunito}
+.thcard.on{display:block;animation:kpop .25s}
+.thcard .tht{position:absolute;left:50%;top:-16px;transform:translateX(-50%);white-space:nowrap;font:900 17px 'Baloo 2',Nunito;color:#fff;background:linear-gradient(#6d5a80,#3d2f4a);padding:2px 22px;border-radius:10px;box-shadow:0 3px 0 #2a1f35}
+.thcard .thtime{position:absolute;right:10px;top:-14px;background:linear-gradient(#ff6a5c,#d9342a);color:#fff;font:900 16px 'Baloo 2',Nunito;border-radius:999px;padding:0 10px;border:2px solid #fff;box-shadow:0 3px 0 #9e2219}
+.thcard .thq{text-align:center;color:var(--kc-ink,#4a2e14)}.thcard .thq small{display:block;font-weight:700;color:#7a5a3a;font-size:12.5px}.thcard .thq b{display:block;font:900 34px 'Baloo 2',Nunito;letter-spacing:1px;margin:2px 0 8px}
+.thcard .thopts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.thcard .thopts button{min-height:52px;font:900 22px 'Baloo 2',Nunito;color:var(--kc-ink,#4a2e14);text-shadow:none;background:linear-gradient(#fffdf8,#fbeed4);border:2px solid #efd2a0;box-shadow:0 4px 0 #dcb57a;border-radius:14px}
+.thcard .thopts button.no{background:#ffe0dd;border-color:#e8463c}
+.thcard .rwbar{position:absolute;left:18px;right:18px;bottom:5px;height:5px;border-radius:4px;background:#e9e1f0;overflow:hidden}.thcard .rwbar i{display:block;height:100%;background:#6d5a80;transition:width .25s linear}
 </style>
 </head>
 <body>
@@ -611,7 +622,7 @@ button.kpill{font-size:16px;padding-right:6px}
 <button id="bCatch" class="catchbtn" style="display:none">🚨 TANGKAP MALING!</button>
 <div id="layoutBar" class="layoutbar" style="display:none"></div>
 <div class="news" id="news"></div>
-<div class="kasir" id="kasir"></div><div class="txcard" id="txCard"></div><div class="rwcard" id="rwCard"></div><div class="kstats" id="kStats"></div>
+<div class="kasir" id="kasir"></div><div class="txcard" id="txCard"></div><div class="rwcard" id="rwCard"></div><div class="thcard" id="thCard"></div><div class="kstats" id="kStats"></div>
 <button id="bServe" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:8;font-size:17px;padding:14px 22px;background:#e0662b;box-shadow:0 4px 0 #9a3d14">🛎️ Layani pembeli</button>
 <div class="shopbar" id="shopBar" style="display:none"><button id="bOpen2" class="sbig"><img src="assets/ui/ic_layanan.webp" alt="" draggable="false"><span>Buka toko</span></button><button class="sec" id="bManage"><img src="assets/ui/ic_atur.webp" alt="" draggable="false"><span>Kelola</span></button><button class="sec" id="bDecor"><img src="assets/ui/pot.webp" alt="" draggable="false"><span>Hias</span></button></div>
 <button id="bExit" class="exitbtn" style="display:none"><img src="assets/ui/house.webp" alt="" draggable="false"><span>Ke kota</span></button>
