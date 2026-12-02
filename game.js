@@ -1,5 +1,5 @@
 // Versi game: publik = angka bulat (v2, v3, ...), testing = v2.1, v2.2, ... ; saat rilis ke publik naik ke angka bulat berikutnya.
-const APP_VER = "3";
+const APP_VER = "3", APP_BUILD = 2;   // build naik tiap rilis ulang dengan nomor versi yang sama
 {
 // ================= DATA =================
 // d = jenis etalase: rak, kulkas, kaca, panci, grill, keranjang, gantung, tabung
@@ -1083,7 +1083,7 @@ function enterShop(owner){
   renderServe(); renderPanels(); renderTracker(); renderVillageBar();
 }
 function exitShop(){
-  scene="town"; const o = visiting; visiting=null; avatar = townPos; target=null; cam.z=1; follow=true;
+  scene="town"; const o = visiting; visiting=null; const pl = o ? o.plot : me.plot; if(pl!=null && pl>=0) townPos = plotFront(pl); avatar = {...townPos}; target=null; cam.z=1; follow=true;   // muncul di depan warung yang baru ditinggalkan
   $("bExit").style.display="none"; $("shopBar").style.display="none";
   if(o) {} renderServe(); renderTracker(); renderVillageBar();
 }
@@ -1792,7 +1792,7 @@ document.addEventListener("touchmove", e=>{ if(e.touches.length>1) e.preventDefa
 let lastTouchEnd=0; document.addEventListener("touchend", e=>{ const n=Date.now(); if(n-lastTouchEnd<300 && e.target===cv) e.preventDefault(); lastTouchEnd=n; }, {passive:false});
 function walkTo(x,y,fn){ follow = scene==="town"; target={x,y}; arriveAction=fn||null; }
 // di kota tidak berjalan: ketuk bangunan langsung membuka/masuk
-function goNow(x,y,fn){ target=null; if(fn) fn(); }
+function goNow(x,y,fn){ walkTo(x,y,fn); }   // di kota karakter berjalan ke bangunan lalu masuk
 function townHit(sx,sy){ const z=cam.z; let best=null, bd=-1; const cand=new Set([...PLOTS]); cand.add(GROSIR[1]*N+GROSIR[0]);
   for(const id of cand){ const x=id%N, y=Math.floor(id/N), s=toScreen(x+0.5,y+0.5); if(Math.abs(sx-s.x)<30*z && sy>s.y-72*z && sy<s.y+16*z && x+y>bd){ best=id; bd=x+y; } } return best; }
 function useTile(x,y){
@@ -1814,7 +1814,7 @@ function markBadge(x,y,t,bg,fg,glow){ const z=cam.z, r=11*z; ctx.save(); if(glow
 function tap(sx,sy){
   if(scene==="shop" && !visiting && !layoutMode){ let best=null, bd=1e9; for(const h of shopHits){ const dd=Math.hypot(sx-h.x, sy-h.y); if(dd<=h.r && dd<bd){ best=h; bd=dd; } } if(best){ sfx("click"); best.fn(); return; } }
   const g = toGrid(sx,sy);
-  if(scene==="town"){ const hit=townHit(sx,sy); if(hit!=null) useTile(hit%N, Math.floor(hit/N)); else useTile(Math.floor(g.fx), Math.floor(g.fy)); return; }
+  if(scene==="town"){ const hit=townHit(sx,sy); if(hit!=null && useTile(hit%N, Math.floor(hit/N))) return; if(!useTile(Math.floor(g.fx), Math.floor(g.fy))) walkTo(clamp(g.fx,0.2,N-0.2), clamp(g.fy,0.2,N-0.2)); return; }
   // di dalam toko
   if(layoutMode && !visiting){ layoutTap(g.fx,g.fy); return; }
   if(g.fy > RH-0.7 && g.fy < RH+0.9 && Math.abs(g.fx-DOOR.x)<1.2){ walkTo(DOOR.x, RH-0.2, exitShop); return; }
@@ -2576,7 +2576,7 @@ if("serviceWorker" in navigator && location.protocol==="https:") navigator.servi
 // ---- pemberitahuan update: cek version.json, tawarkan mulai ulang (penting untuk yang memasang game sebagai aplikasi)
 let updShown=false;
 async function checkUpdate(){ if(updShown || location.protocol!=="https:") return; try{ const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const j=await r.json();
-  if(j && j.v && String(j.v)!==APP_VER){ updShown=true; const b=document.createElement("div"); b.className="updbar"; b.innerHTML=`<span>🎉 <b>Kampung Cuan v${esc(String(j.v))}</b> sudah tersedia!${j.note?`<small>${esc(j.note)}</small>`:""}</span><button id="bUpd">🔄 Mulai ulang</button><button class="sec" id="bUpdX" aria-label="Nanti">Nanti</button>`; document.body.appendChild(b);
+  if(j && j.v && (String(j.v)!==APP_VER || (j.b||1)>APP_BUILD)){ updShown=true; const b=document.createElement("div"); b.className="updbar"; b.innerHTML=`<span>🎉 <b>Kampung Cuan v${esc(String(j.v))}</b> sudah tersedia!${j.note?`<small>${esc(j.note)}</small>`:""}</span><button id="bUpd">🔄 Mulai ulang</button><button class="sec" id="bUpdX" aria-label="Nanti">Nanti</button>`; document.body.appendChild(b);
     $("bUpd").onclick=async()=>{ $("bUpd").disabled=true; $("bUpd").textContent="Memperbarui…"; try{ saveLocal(); await Promise.race([saveProgress(), new Promise(r=>setTimeout(r,2500))]); }catch(e){}
       try{ const reg=await navigator.serviceWorker?.getRegistration(); if(reg) await reg.update(); }catch(e){} location.reload(); };
     $("bUpdX").onclick=()=>{ b.remove(); setTimeout(()=>{ updShown=false; }, 15*60*1000); }; } }catch(e){} }
