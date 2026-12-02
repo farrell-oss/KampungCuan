@@ -1462,6 +1462,16 @@ function bushRaw(sx,sy,z,fl){ const lw=Math.max(0.6,0.9*z); ctx.fillStyle="#0002
   ctx.fillStyle="#4caf3f"; for(const [x,y,r] of B){ ctx.beginPath(); ctx.arc(sx+x*z,sy+y*z,r*z,0,7); ctx.fill(); } ctx.fillStyle="#86d65a"; for(const [x,y,r] of B){ ctx.beginPath(); ctx.arc(sx+(x-1.5)*z,sy+(y-2)*z,r*0.5*z,0,7); ctx.fill(); }
   if(fl){ ctx.fillStyle="#ff8fb1"; ctx.beginPath(); ctx.arc(sx+3*z,sy-9*z,1.5*z,0,7); ctx.arc(sx-4*z,sy-6*z,1.5*z,0,7); ctx.fill(); } }
 // halaman di sekitar ruangan toko (kampung di luar warung)
+// siang-malam di warung: luar ikut langit, dalam ruangan tetap terang oleh lampu (lebih redup kalau toko tutup)
+function shopSky(){ const z=cam.z, sky=skyRGBA(), m=sky.match(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/); if(!m) return; const al=+m[4]; if(al<0.01){ weather(); return; }
+  const c0=toScreen(0,0), cR=toScreen(RW,0), cF=toScreen(RW,RH), cL=toScreen(0,RH), WH=96*z, room=[[c0.x,c0.y-WH],[cR.x,cR.y-WH],[cR.x,cR.y],[cF.x,cF.y],[cL.x,cL.y],[cL.x,cL.y-WH]];
+  const path=()=>{ ctx.beginPath(); ctx.moveTo(...room[0]); for(const p of room.slice(1)) ctx.lineTo(...p); ctx.closePath(); };
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,innerWidth,innerHeight); ctx.moveTo(...room[0]); for(const p of room.slice(1)) ctx.lineTo(...p); ctx.closePath(); ctx.clip("evenodd"); ctx.fillStyle=sky; ctx.fillRect(0,0,innerWidth,innerHeight); ctx.restore();
+  const lit = shopOpen || isNight(); ctx.save(); path(); ctx.clip(); ctx.fillStyle=`rgba(${m[1]},${m[2]},${m[3]},${(al*(lit?0.28:0.75)).toFixed(3)})`; ctx.fillRect(0,0,innerWidth,innerHeight);
+  if(lit && al>0.15){ ctx.globalCompositeOperation="lighter"; const ctr=toScreen(RW/2,RH/2); const g=ctx.createRadialGradient(ctr.x,ctr.y-30*z,10*z,ctr.x,ctr.y-30*z,260*z); g.addColorStop(0,`rgba(255,190,110,${(al*0.35).toFixed(3)})`); g.addColorStop(1,"rgba(255,190,110,0)"); ctx.fillStyle=g; ctx.fillRect(0,0,innerWidth,innerHeight); }
+  ctx.restore();
+  if(isNight()){ ctx.save(); ctx.globalCompositeOperation="lighter"; for(const [x,y] of [[RW+2.4,RH+2.4],[-0.6,RH+2.6]]){ const p=toScreen(x,y); glow(p.x+5*z,p.y-40*z,46*z); const q=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,40*z); q.addColorStop(0,"rgba(255,214,110,.22)"); q.addColorStop(1,"rgba(255,214,110,0)"); ctx.fillStyle=q; ctx.beginPath(); ctx.ellipse(p.x,p.y,40*z,20*z,0,0,7); ctx.fill(); } ctx.restore(); }
+  weather(); }
 function drawShopYard(owner){ const z=cam.z;
   ctx.fillStyle="#8dc95f"; ctx.fillRect(0,0,innerWidth,innerHeight);
   for(let y=-6;y<RH+6;y++) for(let x=-6;x<RW+6;x++){ if(x>=0&&y>=0&&x<RW&&y<RH) continue; const s=toScreen(x+0.5,y+0.5); if(s.x<-60||s.x>innerWidth+60||s.y<-60||s.y>innerHeight+60) continue;
@@ -1750,7 +1760,7 @@ function drawShop(){
     for(let i=0;i<3;i++){ const lk={skin:SKIN[i],hair:HAIR[i],shirt:SHIRT[i+2],pants:PANTS[i]}; const p={x:3.4+i*1.1,y:4.8}; objs.push({d:p.x+p.y, f:()=>{const s=toScreen(p.x,p.y); person(s.x,s.y,z,lk,0,false)}}); } }
   drawFurniture(objs, owner); shopYardProps(objs, owner);
   objs.sort((a,c)=>a.d-c.d).forEach(o=>o.f());
-  drawLayoutGrid(); if(isNight()){ ctx.fillStyle="rgba(20,25,70,.12)"; ctx.fillRect(0,0,innerWidth,innerHeight); }
+  drawLayoutGrid(); shopSky();
   const d=toScreen(DOOR.x,RH); label("🚪 Keluar ke kota", d.x, d.y+22*z, "#2a2118", "#fff");
 }
 
