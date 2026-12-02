@@ -112,7 +112,7 @@ const STAFF_LV = [
   {spd:2.1, perk:"Melayani lebih cepat"},
   {spd:1.7, perk:"Melayani lebih cepat lagi"},
   {spd:1.4, perk:"Pembeli di antreannya +15% lebih sabar"},
-  {spd:1.1, perk:"Tip +10% & tangkap maling 80%"}];
+  {spd:1.1, perk:"Tangkap maling 80%"}];
 const STAFF_SPEED = lv => STAFF_LV[clamp((lv||1)-1,0,4)].spd;       // detik per pembeli
 const STAFF_UP = lv => [600000,1200000,2400000,4800000][clamp((lv||1)-1,0,3)];                                        // biaya naik level kasir
 const CAP_STEP = 10, CAP_MAX = 50;                                       // kapasitas etalase
@@ -727,7 +727,7 @@ function stealStart(w){
   const p=w.want, n=Math.min(w.qty, stockOf(p.id)); if(n<=0){ leave(w,"🤷"); return; }
   silentStock=true; setStock(p.id, stockOf(p.id)-n); silentStock=false; w.stolen=n; w.state="flee"; w.bubble="💨"; w.bt=9; w.tx=DOOR.x; w.ty=DOOR.y; w.fast=true;
   if(scene==="shop" && !visiting){ thief=w; thiefT=5; thiefTaps=0; thiefNeed = staffMaxLv()>=5 ? 3 : 5; renderCatch(); sfx("alarm"); buzz([60,40,60]);
-    if(!tipSeen("thief")){ markTip("thief"); thiefT=9; ask(`<div class="big">🥷</div><div class="tip">${TIPS.thief}</div><p class="mut">Waktu berhenti selama pesan ini terbuka. Tutorial ini hanya muncul sekali.</p>`,[{l:"Siap, tangkap! 👊"}]); } toast(`🥷 MALING! ${w.name} ambil ${n} ${p.e}. Ketuk-ketuk tombolnya!`); }
+    if(!tipSeen("thief")){ markTip("thief"); thiefT=8; } toast(`🥷 MALING! ${w.name} ambil ${n} ${p.e}. Ketuk-ketuk tombolnya!`); }
   else if(staff().length && Math.random() < (staffMaxLv()>=5?0.8:0.5)){ silentStock=true; setStock(p.id, stockOf(p.id)+n); silentStock=false; w.stolen=0; notify(`👮 ${staff()[0].name} menangkap maling di tokomu! Barang aman.`, "claim"); }
   else { L("loss", n*p.buy); notify(`🥷 Maling kabur bawa ${n} ${p.e} dari tokomu!`, "bad"); }
 }
@@ -770,10 +770,10 @@ const CTYPES = [
   {k:"turis", n:"Turis", act:"🗺️", w:4, qty:[1,3], tip:20},
   {k:"konten", n:"Konten kreator", act:"📸", w:4, qty:[1,1], viral:6, browse:2.4},
   {k:"anak", n:"Ibu + anak", act:"🧸", w:6, qty:[1,2], withKid:true},
-  {k:"utang", n:"Tetangga mau ngutang", act:"🙏", w:3, qty:[1,3]},
+  {k:"utang", n:"Tetangga mau ngutang", act:"🙏", w:0, qty:[1,3]},
   {k:"maling", n:"Maling", act:"🥷", w:1.6, qty:[1,3], pat:2},
-  {k:"palsu", n:"Pembeli mencurigakan", act:"🕶️", w:1.2, qty:[1,1]},
-  {k:"tumpah", n:"Anak aktif", act:"💥", w:1.5, qty:[1,1], kid:true},
+  {k:"palsu", n:"Pembeli mencurigakan", act:"🕶️", w:0, qty:[1,1]},
+  {k:"tumpah", n:"Anak aktif", act:"💥", w:0, qty:[1,1], kid:true},
 ];
 const NAMES=["Pak Asep","Bu Imas","Kang Dadang","Teh Euis","Mang Ujang","Bi Iyah","Neng Rina","Aa Dede","Ceu Popon","Pak Oman","Dek Fajar","Mas Bayu"];
 function boostMult(){ let p=0; if((me.hypeUntil||0)>=me.day) p+=60; if((me.kampungBuff||0)===me.day) p+=15; p += 5*projectsDone(); if((me.floodDay||0)===me.day) p-=40; if(gameMin<(me.blackoutUntil||-1)) return 0.05; for(const pr of PROMOS){ if(pr.perm ? owns("promo_"+pr.id) : (me.promos||{})[pr.id]>=me.day) p+=pr.pct; } p += TIERS[shopTier(me)].pct; return 1+p/100; }
@@ -781,7 +781,7 @@ function shopTier(p){ return clamp((p.shop&&p.shop.tier)||0,0,TIERS.length-1); }
 const BAD = new Set(["utang","palsu","tumpah","maling"]);
 function pickType(){ today.spawn=(today.spawn||0)+1;
   const firstThief = !tipSeen("thief") && today.spawn>=6 && !(today.thief>0), dailyThief = !(today.thief>0) && today.spawn>=14 && Math.random()<0.12;
-  if((firstThief||dailyThief) && scene==="shop" && !visiting && me.plot>=0){ today.thief=(today.thief||0)+1; today.bad=(today.bad||0)+1; return CTYPES.find(c=>c.k==="maling"); }
+  if((firstThief||dailyThief) && scene==="shop" && !visiting && me.plot>=0 && tutStep<0){ today.thief=(today.thief||0)+1; today.bad=(today.bad||0)+1; return CTYPES.find(c=>c.k==="maling"); }
   const evT = dayEventType(); if(evT && Math.random()<0.55){ const t=CTYPES.find(c=>c.k===evT); if(t) return t; }
   let t=pickType0(); if(BAD.has(t.k)){ if((today.bad||0)+1 > Math.floor(today.spawn*0.05)) { let g; do g=pickType0(); while(BAD.has(g.k)); t=g; } else today.bad=(today.bad||0)+1; } return t; }
 function pickType0(){ const tot=CTYPES.reduce((s,t)=>s+t.w,0); let r=Math.random()*tot; for(const t of CTYPES){ r-=t.w; if(r<=0) return t; } return CTYPES[0]; }
@@ -800,23 +800,27 @@ function chibiFace(look, fem){ const L=look||{};
   const set = L.hijab ? ["h_p4","face_hijab"] : L.old ? (fem?["h_c5"]:["h_c6","face_kakek"]) : L.kid ? (fem?["h_c4"]:["h_c3","h_s4"]) : fem ? ["h_c2","h_c4","face_girl","h_p2"] : ["h_c1","face_boy","budi","h_p1","h_p3","h_s3"];
   return pick(set); }
 function leave(w, bubble){ w.state="out"; w.bubble=bubble; w.bt=1.6; w.tx=DOOR.x; w.ty=DOOR.y; }
-function counterCount(){ return 1 + (me.lvl>=15?1:0) + (me.lvl>=30?1:0); }
-function staff(){ return (me.staff||[]).slice(0, counterCount()); }
-function openCounters(){ const n=counterCount(), st=staff().length; const out=[0]; for(let c=1;c<n;c++) if(c<st) out.push(c); return out; }
-function chooseCounter(w){ const oc=openCounters(); if(w && w.tier==="vip" && oc.includes(2)) return 2; let best=oc[0], bn=1e9; for(const c of oc){ const k=queue.filter(w=>w.counter===c).length; if(k<bn){bn=k;best=c;} } return best; }
+// Kasir 1 selalu dilayani pemain (interaktif). Kasir 2 & 3 = karyawan NPC (otomatis), maksimal 2.
+const NPC_KASIR_MAX = 2, NPC_KASIR_LV = [5, 15];
+function staff(){ return (me.staff||[]).slice(0, NPC_KASIR_MAX); }
+function counterCount(){ return 1 + staff().length; }
+function openCounters(){ return [0, ...staff().map((_,i)=>i+1)]; }
+// pembeli melihat antrean: VIP lebih suka kasir pemain; pembeli biasa memilih antrean terpendek (seri -> kasir pemain)
+function chooseCounter(w){ const oc=openCounters(), qn=c=>queue.filter(q=>(q.counter||0)===c).length;
+  if(w && w.tier==="vip" && qn(0) < 4) return 0;
+  let best=0, bn=qn(0); for(const c of oc){ const k=qn(c); if(k<bn){bn=k;best=c;} } return best; }
 function comfort(){ const it=me.interior?.items||[], pl=me.interior?.placed||{}; return 1 + skinPat() + (it.includes("kipas")?0.05:0) + (it.includes("tv")?0.10:0) + (it.includes("ac")?0.15:0) + (pl.sofa?0.05:0) + (pl.kursipijat?0.05:0); }
 function layoutQueue(){ const idx=[0,0,0]; queue.forEach(w=>{ const c=w.counter||0, q=queueSpot(c, idx[c]++); w.tx=q.x; w.ty=q.y; }); }
-function serveOne(c){ const slv = c==null ? 0 : ((staff()[c]||{}).lv||1);
+function serveOne(c){
   const i = queue.findIndex(w=>(w.counter||0)===(c||0) && !w.lock); if(i<0) return false; const w=queue[i];
   for(const o of (w.order||[])){ o.got = Math.max(o.got, Math.min(o.need, stockOf(o.id)-reservedOf(o.id,w))); }   // karyawan mengambilkan semua barang yang ada
   if(ordGot(w)===0){ queue.splice(i,1); today.lost++; L("lost",1); leave(w,"😞"); layoutQueue(); renderServe(); return true; }
   for(const o of (w.order||[])) o.need=o.got;
-  finishOrder(w, true); if((slv>=5 || (c===2 && w.tier==="vip")) && w.paid){ const tip=Math.round(w.paid*(c===2&&w.tier==="vip"?0.15:0.1)/100)*100; me.money+=tip; today.income+=tip; L("income",tip); w.paid+=tip; } return true; }
+  finishOrder(w, true); return true; }   // kasir NPC: stabil, tanpa bonus pelayanan
 function afterSale(w,res){
   const ok = res==="💰"||res==="🤑"||res==="📸", f = w.patMax ? w.patience/w.patMax : 0.5;
   if(ok && scene==="shop" && !visiting){ const s=toScreen(w.x,w.y); floatText(s.x, s.y-60*cam.z, "+"+rpS(w.paid||0)); coinFly(s.x, s.y-40*cam.z, 3); sfx("coin"); buzz(12); }
   if(!ok) return;
-  if(f>0.6 && w.trait==="loyal") me.fans++;
 }
 // ================= SISTEM PESANAN v23: pesanan multi-item · panel Kasir · pelanggan rewel =================
 // Pelanggan minta 1–4 barang. Pemain mengisi pesanan pelanggan terdepan di Kasir 1 dengan mengetuk menunya.
@@ -828,7 +832,7 @@ function randName(fem){ let n; for(let i=0;i<6;i++){ n = fem ? `${pick(SAPA_P)} 
 function randStaffName(){ const used=(me.staff||[]).map(s=>s.name); let n, k=0; do n=Math.random()<0.5?pick(NAMA_L):pick(NAMA_P); while(used.includes(n) && ++k<30); return n; }
 const TIER = {biasa:{n:"Pelanggan biasa", e:"🙂"}, borongan:{n:"Borongan", e:"📦"}, vip:{n:"VIP", e:"👑", pay:1.25, xp:2}};
 const TRAIT = {sabar:{n:"Sabar", c:"#3b82c4", pat:1.35, mini:9}, buru:{n:"Buru-buru", c:"#e67e22", pat:0.7, mini:7}, cerewet:{n:"Cerewet", c:"#c0392b", pat:1, mini:7, rewel:0.1}, loyal:{n:"Pelanggan loyal", c:"#8e44ad", pat:1.4, mini:9}};
-const KASIR_ROLE = ["Transaksi normal","Antrean cepat","Prioritas & VIP"];
+const KASIR_ROLE = ["Kamu · bonus pelayanan","Karyawan · otomatis","Karyawan · otomatis"];
 function rewelChance(w){ return 0.25 + (TRAIT[w.trait]?.rewel||0) + (me.rating<2?0.1:0); }   // dihitung sekali per pelanggan
 function makeOrder(w){ const pl=prodsNow().filter(p=>stockOf(p.id)>0); const all=pl.length?pl:prodsNow(); if(!all.length) return [];
   const ty=w.type, bor = ty.qty[1]>=3 || Math.random()<0.08, vip = !bor && Math.random() < 0.04 + me.rating*0.012;
@@ -853,7 +857,7 @@ function fillItem(id){ const w=kasirCust(); if(!w || rewelGame) return; w.lock=t
   if(stockOf(id) - reservedOf(id, w) <= 0){ toast(`📦 Stok ${p.n} habis! Kulakan dulu atau tekan "Habis" di pesanan.`); sfx("bad"); return; }
   line.got++; sfx("click"); buzz(10); target={x:BEHIND.x, y:BEHIND.y};
   if(ordDone(w)) return finishOrder(w);
-  if(w.rewel && !w.miniDone && !document.querySelector(".panel.on, .modal.on") && !layoutMode) startRewel(w);
+  if(w.rewel && !w.miniDone && tutStep<0 && !document.querySelector(".panel.on, .modal.on") && !layoutMode) startRewel(w);
   renderKasir(true); }
 function reservedOf(id, except){ return queue.reduce((s,q)=>s+(q!==except&&q.lock?((q.order||[]).find(o=>o.id===id)?.got||0):0),0); }
 function dropLine(id){ const w=kasirCust(); if(!w) return; const line=w.order.find(o=>o.id===id); if(!line) return; line.need=line.got; w.lock=true;
@@ -862,13 +866,16 @@ function dropLine(id){ const w=kasirCust(); if(!w) return; const line=w.order.fi
   if(ordDone(w)) return finishOrder(w); renderKasir(true); }
 function finishOrder(w, byStaff){ const i=queue.indexOf(w); if(i>=0) queue.splice(i,1); w.lock=false;
   const f = w.patMax ? w.patience/w.patMax : 0.5, r0=me.rating; const res=sell(w);
-  if(!byStaff && (res==="💰"||res==="🤑"||res==="📸") && f>0.6 && Math.random()<0.35) me.rating=clamp(me.rating+0.01,0,5);   // pelayanan cepat
+  if(!byStaff && (res==="💰"||res==="🤑"||res==="📸") && f>0.6 && Math.random()<0.5) me.rating=clamp(me.rating+0.01,0,5);   // pelayanan cepat oleh pemain
+  w.tipP=0; if(!byStaff && w.paid){ const pct = 0.05 + (f>0.6?0.07:0) + (w.tier==="vip"?0.08:0), tip=Math.round(w.paid*pct/100)*100;   // tip hanya dari kasir pemain
+    if(tip>0){ me.money+=tip; today.income+=tip; L("income",tip); w.paid+=tip; w.tipP=tip; }
+    if(f>0.6 && Math.random()<(w.trait==="loyal"?0.6:0.25)) me.fans++; }
   afterSale(w,res); leave(w, f>0.6?"😍":res); layoutQueue(); renderServe(); renderHUD(); renderPanels();
   if(w.paid){ txHist.unshift({name:w.name, face:w.face||"face_boy", n:ordGot(w), paid:w.paid, by:byStaff?"Karyawan":"Kamu", t:clockStr()}); txHist.length=Math.min(txHist.length,12); }
   if(!byStaff && w.paid){ txCard(w, me.rating-r0); me.kasirSeen=(me.kasirSeen||0)+1; } renderKasir(true); return true; }
 function kasirFloat(t){ const el=$("kasir"); if(!el) return; const r=el.getBoundingClientRect(); floatText(r.left+r.width/2, r.top+40, t); }
 function txCard(w, dr){ const el=$("txCard"); if(!el) return; txT=3.2;
-  el.innerHTML=`${uimg(w.fem?"happy_girl":"x_happy","txf")}<b>Transaksi Berhasil!</b><div class="row2"><span>${esc(w.name)}</span><span>${ordGot(w)} item</span></div><div class="row2"><span>Total Pendapatan</span><b class="num">+${rpS(w.paid||0)}</b></div>${Math.abs(dr)>=0.005?`<div class="row2"><span>Rating Warung</span><b>${dr>0?"+":""}${dr.toFixed(2)} ⭐</b></div>`:""}<button class="go txok" data-txok="1">Oke</button>`;
+  el.innerHTML=`${uimg(w.fem?"happy_girl":"x_happy","txf")}<b>Transaksi Berhasil!</b><div class="row2"><span>${esc(w.name)}</span><span>${ordGot(w)} item</span></div><div class="row2"><span>Total Pendapatan</span><b class="num">+${rpS(w.paid||0)}</b></div>${w.tipP?`<div class="row2"><span>Tip pelayanan</span><b class="num">+${rpS(w.tipP)}</b></div>`:""}${Math.abs(dr)>=0.005?`<div class="row2"><span>Rating Warung</span><b>${dr>0?"+":""}${dr.toFixed(2)} ⭐</b></div>`:""}<button class="go txok" data-txok="1">Oke</button>`;
   el.className="txcard on"; }
 $("txCard").addEventListener("click", e=>{ if(e.target.closest("[data-txok]")){ txT=0; $("txCard").className="txcard"; } });
 // ---- mini game pelanggan rewel ----
@@ -945,7 +952,7 @@ function tickKasir(dt){ if(rewelGame){ rewelGame.left-=dt; if(rewelGame.left<=0)
   renderKasir(); }
 
 let staffAcc=[0,0,0];
-function tickStaff(dt){ staff().forEach((st,c)=>{ const iv=STAFF_SPEED(st.lv)/condSpeed()*(c===1?0.75:1); staffAcc[c]+=dt; if(staffAcc[c]>=iv){ if(serveOne(c)) staffAcc[c]=0; else staffAcc[c]=iv; } }); }
+function tickStaff(dt){ staff().forEach((st,i)=>{ const c=i+1, iv=STAFF_SPEED(st.lv)/condSpeed(); staffAcc[c]+=dt; if(staffAcc[c]>=iv){ if(serveOne(c)) staffAcc[c]=0; else staffAcc[c]=iv; } }); }
 function moveWalkers(dt){
   for(const w of walkers){
     w.t += dt; if(w.bt>0){ w.bt-=dt; if(w.bt<=0) w.bubble=null; }
@@ -964,7 +971,7 @@ function moveWalkers(dt){
       else { w.order=makeOrder(w); if(!w.order.length){ today.lost++; leave(w,"😞"); continue; }
         w.rewel = Math.random() < rewelChance(w); w.miniDone=false;
         w.state="queue"; w.counter=chooseCounter(w); const tp=(TRAIT[w.trait]?.pat||1);
-        w.patience=(patienceMax()+1.2*w.order.length+0.4*ordNeed(w))*tp*comfort()*condPatience()*(((staff()[w.counter]||{}).lv||0)>=4?1.15:1); w.patMax=w.patience; queue.push(w); layoutQueue(); renderServe(); }
+        w.patience=(patienceMax()+1.2*w.order.length+0.4*ordNeed(w))*tp*comfort()*condPatience()*(((staff()[(w.counter||0)-1]||{}).lv||0)>=4?1.15:1); w.patMax=w.patience; queue.push(w); layoutQueue(); renderServe(); }
     }
   }
   walkers = walkers.filter(w=>!(w.state==="out" && Math.hypot(w.tx-w.x,w.ty-w.y)<0.1));
@@ -995,7 +1002,7 @@ function tick(now){
       const rate = 0.55 * (0.05 + me.rating*0.022 + me.fans*0.003 + me.viral*0.002 + prodsNow().length*0.004) * curve * mult * ev * (me.lvl>=30?1.15:1) * boostMult() * priceDraw();
       spawnAcc += rate*dt; while(spawnAcc>=1){ spawnAcc--; if(walkers.length<16) spawnCustomer(); }
       specialAcc += dt; const gap = (NEWS_TODAY.bulk ? 20 : 28) * (today.specialDone===0 ? 0.45 : 1);
-      if(specialAcc > gap && today.specialDone < 7 && scene==="shop" && !visiting && h>=5 && h<23 && !thief && !queue.length && !rewelGame && !document.querySelector(".panel.on")){ specialAcc = 0; if(totalStock()>0) special(); }
+      if(specialAcc > gap && today.specialDone < 7 && scene==="shop" && !visiting && h>=5 && h<23 && !thief && !queue.length && !rewelGame && !document.querySelector(".panel.on")){ specialAcc = 0; }
       tickDayEvent();
     }
     moveWalkers(dt); tickQueue(dt); tickStaff(dt); tickThief(dt); tickKasir(dt);
@@ -1701,9 +1708,9 @@ function drawShop(){
   const it = owner===me ? interior() : (owner.interior||{items:[]});
   if((it.items||[]).includes("tanaman")) objs.push({d:RW-0.6+0.6, f:()=>{ const tp=toScreen(RW-0.6,0.6); plant(tp.x,tp.y); }});
   const nC = visiting ? 1 : counterCount(), st = visiting ? [] : staff();
-  for(let c=0;c<nC;c++){ const k=visiting?COUNTERS_DEF[c]:counterPos(c); objs.push({d:k.x+k.y, f:()=>{ const s=toScreen(k.x,k.y); drawCounter(s.x,s.y,shopOpen&&!visiting);
-      if(layoutMode&&layoutPick==="counter:"+c){ ctx.strokeStyle="#ffcf3f"; ctx.lineWidth=3*z; ctx.strokeRect(s.x-20*z,s.y-52*z,40*z,58*z); } if(!visiting) label(`KASIR ${c+1}${st[c]?" · "+st[c].name:""}`, s.x+8*z, s.y+24*z, st[c]||c===0?(shopOpen?"#2e8b57":"#7d6b58"):"#9e9e9e", "#fff"); }});
-    if(st[c]) objs.push({d:k.x-0.75+k.y, f:()=>{ const s=toScreen(k.x-0.75,k.y); person(s.x,s.y,z,st[c].look,0,false); }}); }
+  for(let c=0;c<nC;c++){ const k=visiting?COUNTERS_DEF[c]:counterPos(c), sc=c>0?st[c-1]:null; objs.push({d:k.x+k.y, f:()=>{ const s=toScreen(k.x,k.y); drawCounter(s.x,s.y,shopOpen&&!visiting);
+      if(layoutMode&&layoutPick==="counter:"+c){ ctx.strokeStyle="#ffcf3f"; ctx.lineWidth=3*z; ctx.strokeRect(s.x-20*z,s.y-52*z,40*z,58*z); } if(!visiting) label(`KASIR ${c+1}${c===0?" · Kamu":sc?" · "+sc.name:""}`, s.x+8*z, s.y+24*z, sc||c===0?(shopOpen?"#2e8b57":"#7d6b58"):"#9e9e9e", "#fff"); }});
+    if(sc) objs.push({d:k.x-0.75+k.y, f:()=>{ const s=toScreen(k.x-0.75,k.y); person(s.x,s.y,z,sc.look,0,false); }}); }
   walkers.forEach(w=>{ if(visiting) return; objs.push({d:w.x+w.y, f:()=>{ const s=toScreen(w.x,w.y); person(s.x,s.y,z,w.look,w.ph,w.moving);
     if(w.state==="queue"){ const f=clamp(w.patience/(w.patMax||10),0,1); ctx.fillStyle="#0006"; ctx.fillRect(s.x-10*z,s.y-48*z,20*z,4*z); ctx.fillStyle=f>0.5?"#2ecc71":f>0.25?"#f1c40f":"#e74c3c"; ctx.fillRect(s.x-10*z,s.y-48*z,20*f*z,4*z); const ol=(w.order||[]).find(o=>o.got<o.need); bubble(s.x+13*z,s.y-58*z,(w.rewel&&w.miniDone?"😤":"")+(ol?prodById(ol.id)?.e||"📋":"✅")+((w.order||[]).length>1?"+":"")); if(w.tier==="vip"){ ctx.font=`${Math.round(11*z)}px serif`; ctx.textAlign="center"; ctx.fillText("👑",s.x,s.y-64*z); } }
     else if(w.bubble) bubble(s.x+13*z,s.y-52*z,w.bubble); }}); });
@@ -2255,10 +2262,12 @@ async function spendDiamond(item, price, what){ // barang habis pakai
 // ================= KARYAWAN =================
 function renderStaff(){
   const n=counterCount(), st=me.staff||[];
-  let h=`<b>🧑‍💼 Karyawan kasir</b><div class="mut">Kamu mengisi pesanan di panel 🛎️ Kasir. Karyawan mengisi pesanan &amp; memproses pembayaran otomatis di kasirnya, juga saat kamu jalan-jalan atau offline (20 menit nyata = 1 hari game, maks. 24 jam). Punya Restok otomatis? Etalase terus diisi selama saldo cukup. Gaji ${rpS(WAGE)}/hari, dipotong saat tutup buku.</div>`;
-  for(let c=0;c<3;c++){ const lock = c>=n, s2=st[c];
-    h+=`<div class="biz ${lock?"lock":""}"><span class="e">${s2?"🧑‍💼":"🧾"}</span><div class="g"><b>Kasir ${c+1}${s2?` · ${esc(s2.name)}`:""}</b> <span class="tbadge t2">${["🧾","⚡","👑"][c]} ${KASIR_ROLE[c]}</span><div class="mut">${["Melayani antrean biasa.","Melayani 25% lebih cepat, antrean cepat berkurang.","Pelanggan VIP diarahkan ke sini, VIP memberi tip +15%."][c]} <br>${lock?`Terbuka di Lv ${c===1?15:30}`: s2?`✔ ${esc(STAFF_LV[(s2.lv||1)-1].perk)}${(s2.lv||1)<5?`<br>⬆️ Lv ${(s2.lv||1)+1}: ${esc(STAFF_LV[s2.lv||1].perk)}`:""}`:c===0?"Kamu yang jaga, atau rekrut karyawan":"Butuh karyawan agar dibuka"}</div></div>
-      ${lock?`<span class="mut">🔒</span>`: s2?`<div class="col"><span class="mut">Lv ${s2.lv||1} · ${STAFF_SPEED(s2.lv).toFixed(1)} dtk/pembeli</span>${(s2.lv||1)<5?`<button data-sup="${c}">⬆️ Lv ${(s2.lv||1)+1} · ${rpS(STAFF_UP(s2.lv||1))}</button>`:`<b>Lv MAKS</b>`}<button class="sec" data-fire="${c}">Berhentikan</button></div>`: c===st.length ? (me.lvl<5?`<span class="mut">🔒 Lv 5</span>`:`<button data-hire="${c}" ${me.money<HIRE?"disabled":""}>Rekrut ${rpS(HIRE)}</button>`) : ""}</div>`; }
+  let h=`<b>🧑‍💼 Karyawan kasir</b><div class="mut">Warung punya 1 kasir pemain + maksimal 2 kasir NPC. Karyawan memproses pembayaran otomatis di kasirnya, juga saat kamu jalan-jalan atau offline (20 menit nyata = 1 hari game, maks. 24 jam). Punya Restok otomatis? Etalase terus diisi selama saldo cukup. Gaji ${rpS(WAGE)}/hari, dipotong saat tutup buku.</div>`;
+  h+=`<div class="biz cur"><span class="e">🙋</span><div class="g"><b>Kasir 1 · Kamu</b> <span class="tbadge t2">🧾 ${KASIR_ROLE[0]}</span><div class="mut">Pembeli di kasirmu memicu panel Kasir & pelanggan rewel. Hanya kasirmu yang memberi tip pelayanan, peluang bonus rating & penggemar. Pelanggan VIP lebih suka kasirmu.</div></div></div>`;
+  for(let i=0;i<NPC_KASIR_MAX;i++){ const c=i+1, need=NPC_KASIR_LV[i], lock=me.lvl<need, s2=st[i];
+    h+=`<div class="biz ${lock&&!s2?"lock":""}"><span class="e">${s2?"🧑‍💼":"🧾"}</span><div class="g"><b>Kasir ${c+1}${s2?` · ${esc(s2.name)}`:""}</b> <span class="tbadge t2">🤖 ${KASIR_ROLE[c]}</span><div class="mut">Melayani antreannya otomatis: transaksi stabil tanpa bonus tip/rating. Pembeli biasa memilih antrean terpendek, jadi kasir NPC menambah kapasitas warung.<br>${s2?`✔ ${esc(STAFF_LV[(s2.lv||1)-1].perk)}${(s2.lv||1)<5?`<br>⬆️ Lv ${(s2.lv||1)+1}: ${esc(STAFF_LV[s2.lv||1].perk)}`:""}`: lock?`Terbuka di Lv ${need}`:"Rekrut karyawan untuk membuka kasir ini"}</div></div>
+      ${s2?`<div class="col"><span class="mut">Lv ${s2.lv||1} · ${STAFF_SPEED(s2.lv).toFixed(1)} dtk/pembeli</span>${(s2.lv||1)<5?`<button data-sup="${i}">⬆️ Lv ${(s2.lv||1)+1} · ${rpS(STAFF_UP(s2.lv||1))}</button>`:`<b>Lv MAKS</b>`}<button class="sec" data-fire="${i}">Berhentikan</button></div>`: lock?`<span class="mut">🔒 Lv ${need}</span>`: i===st.length?`<button data-hire="${i}" ${me.money<HIRE?"disabled":""}>Rekrut ${rpS(HIRE)}</button>`:""}</div>`; }
+  st.slice(NPC_KASIR_MAX).forEach((s2,j)=>{ const i=j+NPC_KASIR_MAX; h+=`<div class="biz lock"><span class="e">🧑‍💼</span><div class="g"><b>${esc(s2.name)} · tidak bertugas</b><div class="mut">Maksimal 2 kasir NPC. Tidak digaji selama tidak bertugas.</div></div><button class="sec" data-fire="${i}">Berhentikan</button></div>`; });
   const cur=Math.max(1,...st.map(x=>x.lv||1));
   h+=`<details class="perks"><summary>📈 Keahlian kasir per level</summary>${STAFF_LV.map((L,i)=>`<div class="perk ${i+1<=cur&&st.length?"on":""}"><b>Lv ${i+1}</b><span>${L.spd.toFixed(1)} dtk/pembeli · ${esc(L.perk)}</span><i class="num">${i?rpS(STAFF_UP(i)):"rekrut"}</i></div>`).join("")}</details>`;
   $("staffBox").innerHTML = h;
@@ -2270,7 +2279,7 @@ function renderStaff(){
 }
 $("staffBox").onclick=async e=>{ const h=e.target.dataset.hire, f=e.target.dataset.fire, up=e.target.dataset.sup;
   if(up!=null){ const st=me.staff[up]; const lv=st.lv||1; if(lv>=5) return; if(await payMoney(STAFF_UP(lv), `${st.name} naik ke Lv ${lv+1}`)){ st.lv=lv+1; saveLocal(); saveProgress(); renderStaff(); } return; }
-  if(h!=null){ if(me.lvl<5) return; if(!(await payMoney(HIRE,"Karyawan direkrut"))) return; const used=(me.staff||[]).map(x=>x.name);
+  if(h!=null){ const n0=(me.staff||[]).length; if(n0>=NPC_KASIR_MAX || me.lvl<NPC_KASIR_LV[n0]) return; if(!(await payMoney(HIRE,"Karyawan direkrut"))) return; const used=(me.staff||[]).map(x=>x.name);
     me.staff=[...(me.staff||[]), {lv:1, name:randStaffName(), look:{...newLook(), apron:"#ffcf3f", kid:false, old:false}}]; saveLocal(); saveProgress(); renderStaff(); }
   if(f!=null){ me.staff=(me.staff||[]).filter((_,i)=>i!=f); saveLocal(); saveProgress(); renderStaff(); toast("Karyawan diberhentikan"); } };
 $("upkeepBox").onclick=async e=>{ if(e.target.id==="bService"){ const c=serviceCost(); if(await payMoney(c,"Peralatan diservis")){ me.cond=100; sfx("claim"); saveLocal(); saveProgress(); renderPanels(); } } };
